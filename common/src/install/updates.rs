@@ -2,16 +2,28 @@
 use super::write_update_state;
 use crate::{t, tf};
 
-/// Official signed releases base URL.
-pub const RELEASE_BASE: &str = "https://github.com/HuhDept/WinRust/releases";
+/// WinRust+ is distributed as source until it has its own signed release channel.
+pub const RELEASE_BASE: &str = "https://github.com/2twofactorauth3-star/WinRustPlus/releases";
+pub const RELEASES_FIT_CPU: bool = false;
 
-/// Releases carry x64 exes only. A build for another CPU must not take them: the updater would replace its native programs
-/// with emulated ones. Such a build is updated by building a newer one and running it.
-pub const RELEASES_FIT_CPU: bool = super::releases_fit_arch(std::env::consts::ARCH);
-
-/// What the update checks answer when `RELEASES_FIT_CPU` is false.
 pub fn no_release_for_cpu() -> String {
-    t!("Для ARM64 нет готовых выпусков: соберите новую версию из исходников.", "No ARM64 releases: build the newer version from source.", ar: "لا توجد إصدارات ARM64: ابنِ الإصدار الأحدث من المصدر.", ja: "ARM64 版のリリースはありません。新しいバージョンはソースからビルドしてください。", pt: "Não há versões para ARM64: compile a versão mais nova a partir do código-fonte.", zh: "没有 ARM64 版本：请从源代码构建新版本。", cs: "Pro ARM64 nejsou vydání: sestavte novější verzi ze zdrojového kódu.", es: "No hay versiones para ARM64: compila la versión nueva desde el código fuente.", de: "Keine ARM64-Releases: Die neuere Version aus dem Quellcode erstellen.", fr: "Pas de version ARM64 : compilez la nouvelle version à partir du code source.", tr: "ARM64 sürümü yok: yeni sürümü kaynak koddan derleyin.", tw: "沒有 ARM64 版本：請從原始碼建置新版本。", ko: "ARM64 릴리스가 없습니다. 새 버전은 소스에서 빌드하세요.", uk: "Для ARM64 немає готових випусків: зберіть нову версію з вихідного коду.", pl: "Brak wydań dla ARM64: zbuduj nowszą wersję ze źródeł.").into()
+    t!(
+        "WinRust+ обновляется вручную. Соберите новую версию из исходников.",
+        "WinRust+ requires a manual update. Build the new version from source.",
+        de: "WinRust+ wird manuell aktualisiert. Erstellen Sie die neue Version aus dem Quellcode.",
+        fr: "Mise à jour manuelle de WinRust+. Compilez la nouvelle version depuis les sources.",
+        es: "Actualiza WinRust+ manualmente. Compila la nueva versión desde el código fuente.",
+        pt: "Atualize o WinRust+ manualmente. Compile a nova versão a partir do código-fonte.",
+        ja: "WinRust+ は手動更新です。ソースから新しいバージョンをビルドしてください。",
+        zh: "WinRust+ 需要手动更新。请从源码构建新版本。",
+        tw: "WinRust+ 需手動更新。請從原始碼建置新版本。",
+        ko: "WinRust+는 수동으로 업데이트합니다. 소스에서 새 버전을 빌드하세요.",
+        ar: "حدّث WinRust+ يدويًا عبر بناء الإصدار الجديد من المصدر.",
+        cs: "WinRust+ se aktualizuje ručně. Sestavte novou verzi ze zdrojového kódu.",
+        pl: "Zaktualizuj WinRust+ ręcznie. Zbuduj nową wersję z kodu źródłowego.",
+        tr: "WinRust+ elle güncellenir. Yeni sürümü kaynak koddan derleyin.",
+        uk: "WinRust+ оновлюється вручну. Зберіть нову версію з вихідного коду."
+    ).into()
 }
 
 /// Parses a strict numeric version token like `v0.8.7` or `0.8.7` into numeric components.

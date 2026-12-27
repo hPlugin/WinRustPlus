@@ -1,3 +1,14 @@
+# WinRust+
+
+[English](README.md) · [Русский](README.ru.md)
+
+This independent fork is distributed as source. The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
+
+[WinRust · README.zh.md](https://github.com/HuhDept/WinRust/blob/222860d4805c5ea7c497e17042aaa4cdd6796787/README.zh.md)
+
+<details>
+<summary>Original WinRust documentation · 222860d4</summary>
+
 <p align="center"><img src="assets/logo.svg" alt="WinRust" width="120"></p>
 
 <h1 align="center">WinRust</h1>
@@ -497,3 +508,5 @@ plugin-launcher autoupdate               (立刻检查一次更新：WinRust-upd
   <img src="assets/logo.svg" alt="" width="42"><br>
   <sub>用 Rust 打造 · <a href="https://discord.gg/5H4r7kBsxP">Discord</a> · <a href="https://github.com/HuhDept/WinRust/issues/new">反馈问题</a> · 如果 WinRust 对你有帮助，欢迎点个 Star</sub>
 </p>
+
+</details>

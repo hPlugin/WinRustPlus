@@ -1,3 +1,14 @@
+# WinRust+
+
+[English](README.md) · [Русский](README.ru.md)
+
+This independent fork is distributed as source. The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
+
+[WinRust · README.tr.md](https://github.com/HuhDept/WinRust/blob/222860d4805c5ea7c497e17042aaa4cdd6796787/README.tr.md)
+
+<details>
+<summary>Original WinRust documentation · 222860d4</summary>
+
 <p align="center"><img src="assets/logo.svg" alt="WinRust" width="120"></p>
 
 <h1 align="center">WinRust</h1>
@@ -548,3 +559,5 @@ Seçiminize göre [MIT](LICENSE-MIT) veya [Apache-2.0](LICENSE-APACHE) lisansı 
 Rust ile geliştirildi · [Discord](https://discord.gg/5H4r7kBsxP) · [Hata bildir](https://github.com/HuhDept/WinRust/issues/new) · WinRust işinize yaradıysa depoya yıldız verebilirsiniz.
 
 [İngilizce kaynak metin](README.md)
+
+</details>

@@ -99,14 +99,14 @@ pub(crate) unsafe fn footer(ui: &Ui, s: &State, hover: Option<usize>) {
     let link = |id: usize| if hot(id) { TEXT } else { LIT };
     let left = DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS;
 
-    ui.text(&format!("WinRust {}", update::current()), [PAD, UP_T, PAD + 130.0, UP_T + LINK_H], 12.0, 400, lerp(DIM, HEAD, 0.15), left);
+    ui.text(&format!("WinRust+ {}", update::current()), [PAD, UP_T, PAD + 130.0, UP_T + LINK_H], 12.0, 400, lerp(DIM, HEAD, 0.15), left);
     if let Some(v) = update::NEWER.lock().unwrap().clone() {
         ui.text(&tf!("Новая версия {} ›", "New version {} ›", ar: "إصدار جديد {} ›", ja: "新しいバージョン {} ›", pt: "Nova versão {} ›", zh: "新版本 {} ›", es: "Nueva versión {} ›", de: "Neue Version {} ›", fr: "Nouvelle version {} ›", tr: "Yeni sürüm {} kapıda ›", tw: "新版本 {} ›", uk: "Нова версія {} ›", pl: "Nowa wersja {} ›", v), update_box(), 12.0, 600, link(ID_UPDATE), left);
     }
     match s.page {
         0 if s.upd => {}
         0 if rows().any(|i| INSTALLED[i].load(Relaxed)) => {
-            ui.text(t!("Удалить WinRust", "Remove WinRust", ar: "إزالة WinRust", ja: "WinRust を削除", pt: "Remover a WinRust", zh: "移除 WinRust", es: "Quitar WinRust", de: "WinRust entfernen", fr: "Désinstaller WinRust", tr: "WinRust'u kaldır", tw: "移除 WinRust", ko: "WinRust 제거", uk: "Видалити WinRust", pl: "Usuń WinRust"), rollback_box(), 13.0, 400, if hot(ID_ROLLBACK) { TEXT } else { rgb(255, 138, 128) }, left);
+            ui.text(t!("Удалить WinRust+", "Remove WinRust+", ar: "إزالة WinRust+", ja: "WinRust+ を削除", pt: "Remover a WinRust+", zh: "移除 WinRust+", es: "Quitar WinRust+", de: "WinRust+ entfernen", fr: "Désinstaller WinRust+", tr: "WinRust+'u kaldır", tw: "移除 WinRust+", ko: "WinRust+ 제거", uk: "Видалити WinRust+", pl: "Usuń WinRust+"), rollback_box(), 13.0, 400, if hot(ID_ROLLBACK) { TEXT } else { rgb(255, 138, 128) }, left);
             if winrust_common::shortcuts::tool_exe().is_some() {
                 ui.text(t!("Горячие клавиши…", "Shortcuts…", de: "Tastenkürzel…", ar: "الاختصارات…", ja: "ショートカット…", pt: "Atalhos…", zh: "快捷键设置…", es: "Atajos…", tw: "快速鍵…", uk: "Гарячі клавіші…", pl: "Skróty…"), shortcuts_box(), 13.0, 600, link(ID_SHORTCUTS), left);
             }

@@ -1,3 +1,14 @@
+# WinRust+
+
+[English](README.md) · [Русский](README.ru.md)
+
+This independent fork is distributed as source. The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
+
+[WinRust · README.ja.md](https://github.com/HuhDept/WinRust/blob/222860d4805c5ea7c497e17042aaa4cdd6796787/README.ja.md)
+
+<details>
+<summary>Original WinRust documentation · 222860d4</summary>
+
 <p align="center"><img src="assets/logo.svg" alt="WinRust" width="120"></p>
 
 <h1 align="center">WinRust</h1>
@@ -512,3 +523,5 @@ Windows エクスプローラーのデスクトップを必要とする壁紙エ
   <img src="assets/logo.svg" alt="" width="42"><br>
   <sub>Rust 製 · <a href="https://discord.gg/5H4r7kBsxP">Discord</a> · <a href="https://github.com/HuhDept/WinRust/issues/new">バグを報告</a> · WinRust が役に立ったらスターを</sub>
 </p>
+
+</details>

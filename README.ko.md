@@ -1,3 +1,14 @@
+# WinRust+
+
+[English](README.md) · [Русский](README.ru.md)
+
+This independent fork is distributed as source. The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
+
+[WinRust · README.ko.md](https://github.com/HuhDept/WinRust/blob/222860d4805c5ea7c497e17042aaa4cdd6796787/README.ko.md)
+
+<details>
+<summary>Original WinRust documentation · 222860d4</summary>
+
 <p align="center"><img src="assets/logo.svg" alt="WinRust" width="120"></p>
 
 <h1 align="center">WinRust</h1>
@@ -516,3 +527,5 @@ WinRust 작업 표시줄과 도구는 유지하면서 Windows가 바탕 화면 �
   <img src="assets/logo.svg" alt="" width="42"><br>
   <sub>Rust로 제작 · <a href="https://discord.gg/5H4r7kBsxP">Discord</a> · <a href="https://github.com/HuhDept/WinRust/issues/new">버그 신고</a> · WinRust가 도움이 되었다면 스타를 눌러 주세요</sub>
 </p>
+
+</details>
