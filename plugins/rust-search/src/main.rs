@@ -35,6 +35,7 @@ mod links;
 mod ntfs;
 mod refs;
 mod search;
+mod training;
 mod watch;
 use index::*;
 use install::*;
@@ -202,6 +203,10 @@ fn main() {
         return;
     }
     let mut args: Vec<String> = winrust_common::launch::args().skip(1).collect();
+    if args.as_slice() == ["--bench-synthetic"] {
+        training::run();
+        return;
+    }
     if args.first().is_some_and(|a| a == "--add-index") {
         let Some((d, sid)) = install::index_request(&args[1..]) else { std::process::exit(2) };
         if repair::add(d, sid).is_err() { std::process::exit(1); }

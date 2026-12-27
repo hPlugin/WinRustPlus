@@ -1,4 +1,6 @@
 use super::*;
+
+mod plan;
 use super::volume::{BIG, copy_file, io_threads, long_path, separate_disks};
 use super::under::Under;
 use super::walk::{Entry, free_name_beside, is_folder_link, path_inside, walk_in_with};
@@ -200,9 +202,14 @@ pub(super) fn copy_now(from: &[PathBuf], to: &Path, then_delete: bool, p: &Progr
         }
     }
     let mut files: Vec<&Entry> = entries.iter().filter(|e| e.2.is_some()).collect();
-    files.sort_by_key(|e| std::cmp::Reverse(e.2)); // big ones first: the small ones fill the gaps at the end
-    let threads = io_threads(from, Some(to));
-    let separate_ssds = threads == 8; // io_threads gives 8 only when both ends are different SSDs
+    let disk_limit = io_threads(from, Some(to));
+    let cores = std::thread::available_parallelism().map_or(2, usize::from);
+    let plan = plan::plan(files.iter().filter_map(|e| e.2), disk_limit, cores);
+    if plan.largest_first {
+        files.sort_by_key(|e| std::cmp::Reverse(e.2));
+    }
+    let threads = plan.workers;
+    let separate_ssds = disk_limit == 8;
     let next = AtomicU64::new(0);
     let errors: Mutex<Vec<String>> = Mutex::new(vec![]);
     let skipped = Mutex::new(std::collections::HashSet::new());

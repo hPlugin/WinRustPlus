@@ -2,6 +2,8 @@
 //! bounded negative thumbnail cache, dirty-range merging, and viewport-distance eviction (#3040).
 
 use crate::Row;
+#[cfg(test)]
+use super::warm::WarmThumbCache;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::Path;
 
@@ -26,72 +28,6 @@ pub(super) struct NegKey {
 /// Normalizes a filesystem path into a case-folded cache key.
 pub(super) fn norm_path_key(path: &Path) -> String {
     path.to_string_lossy().replace('/', "\\").trim_end_matches('\\').to_lowercase()
-}
-
-/// Bounded byte-budget cache of real thumbnail BGRA pixels kept across folder navigations (A->B->A),
-/// with an O(1) path index for fast invalidation on rename or bulk file modification.
-pub(super) struct WarmThumbCache {
-    cap: usize,
-    bytes: usize,
-    map: HashMap<ThumbKey, Box<[u32]>>,
-    by_path: HashMap<String, Vec<ThumbKey>>,
-    order: VecDeque<ThumbKey>,
-}
-
-impl WarmThumbCache {
-    pub(super) fn new(cap: usize) -> Self {
-        Self { cap, bytes: 0, map: HashMap::new(), by_path: HashMap::new(), order: VecDeque::new() }
-    }
-
-    pub(super) fn clear(&mut self) {
-        self.map.clear();
-        self.by_path.clear();
-        self.order.clear();
-        self.bytes = 0;
-    }
-
-    pub(super) fn contains(&self, key: &ThumbKey) -> bool { self.map.contains_key(key) }
-
-    pub(super) fn get(&self, key: &ThumbKey) -> Option<&[u32]> { self.map.get(key).map(Box::as_ref) }
-
-    pub(super) fn remove_path(&mut self, path_key: &str) {
-        let Some(keys) = self.by_path.remove(path_key) else { return };
-        for k in keys {
-            if let Some(old) = self.map.remove(&k) {
-                self.bytes = self.bytes.saturating_sub(old.len().saturating_mul(4));
-            }
-        }
-    }
-
-    pub(super) fn insert(&mut self, key: ThumbKey, pixels: Box<[u32]>) {
-        let add = pixels.len().saturating_mul(4);
-        if add == 0 || add > self.cap { return; }
-        if let Some(old) = self.map.remove(&key) {
-            self.bytes = self.bytes.saturating_sub(old.len().saturating_mul(4));
-            if let Some(pos) = self.order.iter().position(|k| k == &key) { self.order.remove(pos); }
-        }
-        while self.bytes + add > self.cap {
-            let Some(evict) = self.order.pop_front() else { break };
-            if let Some(old) = self.map.remove(&evict) {
-                self.bytes = self.bytes.saturating_sub(old.len().saturating_mul(4));
-                if let Some(v) = self.by_path.get_mut(&evict.path) {
-                    v.retain(|k| k != &evict);
-                    if v.is_empty() { self.by_path.remove(&evict.path); }
-                }
-            }
-        }
-        self.bytes += add;
-        self.map.insert(key.clone(), pixels);
-        let entry = self.by_path.entry(key.path.clone()).or_default();
-        if !entry.contains(&key) { entry.push(key.clone()); }
-        self.order.push_back(key);
-        if self.order.len() > self.map.len().saturating_mul(2).max(64) {
-            self.order.retain(|k| self.map.contains_key(k));
-        }
-    }
-
-    #[cfg(test)]
-    pub(super) fn bytes(&self) -> usize { self.bytes }
 }
 
 /// Bounded negative cache of items known to lack a Shell thumbnail, indexed by path for O(1) invalidation.

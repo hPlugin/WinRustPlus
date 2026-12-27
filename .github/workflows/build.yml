@@ -51,7 +51,12 @@ jobs:
         run: python -X utf8 scripts/test_check_adr_lines.py
       - name: Check ADR-0001 file length
         run: python -X utf8 scripts/check-adr-lines.py ${{ github.event_name == 'pull_request' && '--base HEAD^1' || '--warn-only' }}
+      - name: Add LLVM profile tools
+        if: matrix.os == 'windows-latest'
+        run: rustup component add llvm-tools-preview
       - name: Build all (plugins, payload, installer)
+        env:
+          WINRUST_PGO: ${{ matrix.os == 'windows-latest' && '1' || '0' }}
         run: powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1
       - name: Save standalone applications for verification
         if: matrix.os == 'windows-latest' && github.event_name != 'pull_request'

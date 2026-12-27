@@ -2,12 +2,15 @@
 //! Finished bitmaps arrive through a byte-bounded coalesced inbox and are drained under a per-item UI-thread budget;
 //! successful thumbnails stay cached across A->B->A navigation and non-thumbnail files are negatively cached (#3040).
 
+mod budget;
 mod cache;
+mod warm;
 mod imagelist;
 mod inbox;
 
 use crate::*;
-use cache::{NegKey, ThumbKey, WarmThumbCache, dib_to_pixels, norm_path_key, victim};
+use warm::WarmThumbCache;
+use cache::{NegKey, ThumbKey, dib_to_pixels, norm_path_key, victim};
 pub(crate) use imagelist::{at_capacity, create_imagelist, destroy_imagelist, resize_imagelist, slot_budgets};
 use inbox::{ReadyKind, bump_cache_gen, carry, clear_wake_posted, delete_bmp, drain_clear_inbox, finish_slice, forget_negative_keys, has_pending_inbox, negative, pending_later, pop_ready, purge_stale_inbox, remember_no_thumb_checked, wake_ui};
 pub(crate) use inbox::{cache_gen, enqueue, enqueue_no_thumb, enqueue_retry, mark_pending_later, redraw_rows};
@@ -16,7 +19,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 pub(crate) const MOST: usize = 128 << 20;
-const WARM_CACHE_BYTES: usize = 48 << 20;
+
 pub(crate) const DRAIN_TIMER: usize = 17;
 pub(crate) const NO_THUMB: i32 = -3;
 const MAX_PER_SLICE: usize = 24;
@@ -24,7 +27,14 @@ const SLICE_BUDGET: Duration = Duration::from_millis(6);
 
 static WARM_PENDING: AtomicBool = AtomicBool::new(false);
 
-pub(crate) fn has_pending() -> bool { has_pending_inbox() || WARM_PENDING.load(Ordering::Acquire) }
+/// Called by the existing folder refresh timer, even when no thumbnails are arriving.
+pub(crate) fn has_pending() -> bool {
+    let trim = WARM.with_borrow_mut(|w| {
+        w.set_limit(budget::current());
+        w.over_limit()
+    });
+    trim || has_pending_inbox() || WARM_PENDING.load(Ordering::Acquire)
+}
 
 /// Batch-invalidates both warm and negative caches for modified/renamed files under a single lock acquisition.
 pub(crate) fn forget_paths(paths: &[PathBuf]) {
@@ -36,7 +46,7 @@ pub(crate) fn forget_paths(paths: &[PathBuf]) {
 
 thread_local! {
     static FREE: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) }; // places in the image list whose row is gone
-    static WARM: RefCell<WarmThumbCache> = RefCell::new(WarmThumbCache::new(WARM_CACHE_BYTES));
+    static WARM: RefCell<WarmThumbCache> = RefCell::new(WarmThumbCache::new(budget::current()));
     static WARM_QUEUE: RefCell<VecDeque<(u32, usize, ThumbKey)>> = const { RefCell::new(VecDeque::new()) };
 }
 
@@ -69,14 +79,14 @@ pub(crate) enum CacheOutcome { WarmQueued, NegativeHit, Miss }
 pub(crate) fn check_caches(h: HWND, era: u32, row: usize, path: &Path, time: u64, size: u64) -> CacheOutcome {
     let px = thumb();
     let pk = norm_path_key(path);
-    let tkey = ThumbKey { path: pk.clone(), time, size, px };
+    let tkey = ThumbKey { path: pk, time, size, px };
     if WARM.with_borrow(|w| w.contains(&tkey)) {
         WARM_QUEUE.with_borrow_mut(|q| q.push_back((era, row, tkey)));
         WARM_PENDING.store(true, Ordering::Release);
         wake_ui(h);
         return CacheOutcome::WarmQueued;
     }
-    if negative().lock().unwrap_or_else(|e| e.into_inner()).contains(&NegKey { path: pk, time, size, px }) {
+    if negative().lock().unwrap_or_else(|e| e.into_inner()).contains(&NegKey { path: tkey.path, time, size, px }) {
         return CacheOutcome::NegativeHit;
     }
     CacheOutcome::Miss
@@ -211,7 +221,7 @@ pub(crate) unsafe fn drain(h: HWND) {
     while applied < MAX_PER_SLICE && start.elapsed() < SLICE_BUDGET {
         let Some((era, row, key)) = WARM_QUEUE.with_borrow_mut(VecDeque::pop_front) else { break };
         if !wm::LISTING.is_live(era) || key.px != thumb() { continue; }
-        let bmp = WARM.with_borrow(|w| w.get(&key).map(|p| unsafe { desk_icons::pixels_to_hbitmap(p, key.px) as isize })).unwrap_or(0);
+        let bmp = WARM.with_borrow_mut(|w| w.get(&key).map(|p| unsafe { desk_icons::pixels_to_hbitmap(p, key.px) as isize })).unwrap_or(0);
         if bmp != 0 && let Some(r) = unsafe { install_bmp(h, era, row, &key.path, key.time, key.size, key.px, bmp, &mut snap) } {
             dirty.push(r);
             applied += 1;
@@ -222,6 +232,11 @@ pub(crate) unsafe fn drain(h: HWND) {
     }
 
     while applied < MAX_PER_SLICE && start.elapsed() < SLICE_BUDGET {
+        if WARM.with_borrow(WarmThumbCache::over_limit) {
+            WARM.with_borrow_mut(|w| w.trim(8));
+            applied += 1;
+            continue;
+        }
         let Some(it) = pop_ready() else { break };
         if it.cgen != cur_cgen {
             delete_bmp(it.bmp());
@@ -257,7 +272,7 @@ pub(crate) unsafe fn drain(h: HWND) {
         }
     }
 
-    let warm_more = WARM_QUEUE.with_borrow(|q| !q.is_empty());
+    let warm_more = WARM_QUEUE.with_borrow(|q| !q.is_empty()) || WARM.with_borrow(WarmThumbCache::over_limit);
     WARM_PENDING.store(warm_more, Ordering::Release);
     if finish_slice(warm_more) {
         if unsafe { SetTimer(h, DRAIN_TIMER, 15, None) } == 0 && (h.is_null() || unsafe { PostMessageW(h, WM_THUMB, 0, 0) } == 0) {

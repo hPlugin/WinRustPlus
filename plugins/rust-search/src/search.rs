@@ -1,5 +1,6 @@
 use crate::*;
 
+mod ascii;
 mod paths;
 pub(crate) use paths::{excluded, full_path, list_named};
 
@@ -11,26 +12,7 @@ pub(crate) fn contains_ci(name: &str, t: &str) -> bool {
     if name.is_ascii() {
         // Lowercasing an ASCII name cannot introduce a non-ASCII term.
         if !t.is_ascii() { return false; }
-        let (h, n) = (name.as_bytes(), t.as_bytes());
-        if n.is_empty() {
-            return true;
-        }
-        if n.len() > h.len() {
-            return false;
-        }
-        // hand-rolled: the first-byte test rejects almost every position without a call
-        'at: for i in 0..=h.len() - n.len() {
-            if h[i].to_ascii_lowercase() != n[0] {
-                continue;
-            }
-            for j in 1..n.len() {
-                if h[i + j].to_ascii_lowercase() != n[j] {
-                    continue 'at;
-                }
-            }
-            return true;
-        }
-        false
+        ascii::contains(name.as_bytes(), t.as_bytes())
     } else {
         name.to_lowercase().contains(t)
     }

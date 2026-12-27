@@ -280,6 +280,20 @@ pub(super) fn remember_view(from: HWND, dir: &Path, view: (bool, i32)) { edit_en
 pub(super) fn view_everywhere(from: HWND, view: (bool, i32)) { edit_entry(from, Path::new(EVERYWHERE), today(), |v, i| only_view(v, i, view)); }
 fn only_view(v: &mut [Folder], i: usize, view: (bool, i32)) { v.iter_mut().for_each(|f| f.view = None); v[i].view = Some(view); }
 
+/// Read the already-loaded visit history on the prefetch worker without touching folders.txt.
+pub(crate) fn popular(except: &Path) -> Vec<PathBuf> {
+    let Ok(c) = cache().try_lock() else { return Vec::new() };
+    let day = today();
+    let mut ranked: Vec<_> = c.v.iter().filter_map(|f| {
+        let score = f.score_on(day);
+        (score >= 1.5 && f.path != EVERYWHERE && Path::new(&f.path) != except)
+            .then(|| (score, PathBuf::from(&f.path)))
+    }).collect();
+    drop(c);
+    ranked.sort_by(|a, b| b.0.total_cmp(&a.0));
+    ranked.into_iter().take(12).map(|(_, p)| p).collect()
+}
+
 /// `dir` was opened: score it in memory and write back after a pause.
 pub(super) fn visited(dir: &Path) {
     if no_folder(dir) { return; }
@@ -290,6 +304,7 @@ pub(super) fn visited(dir: &Path) {
     c.dirty = true;
     drop(c);
     schedule_flush();
+    crate::listing::prefetch::schedule(dir);
 }
 
 #[cfg(test)]

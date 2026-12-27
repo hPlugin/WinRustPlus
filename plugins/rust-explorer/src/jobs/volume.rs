@@ -132,21 +132,37 @@ pub(super) fn separate_disks(a: &Path, b: &Path) -> bool {
 /// separate SSDs. A failed probe must never turn a slow disk into 8 parallel I/O
 /// streams, which is what made moving a big folder freeze the window and the taskbar.
 pub(super) fn io_threads(from: &[PathBuf], to: Option<&Path>) -> usize {
-    let probes: Vec<Option<bool>> = from.iter().map(|p| seek_probe(p)).collect();
-    let dest = to.map(seek_probe);
-    if probes.contains(&Some(true)) || dest == Some(Some(true)) {
-        return 1;
-    }
-    if probes.iter().any(Option::is_none) || matches!(dest, Some(None)) {
-        return 2;
-    }
-    if let Some(to) = to {
-        // both ends are known SSDs: are they the same physical disk anyway?
-        let (Some(a), Some(b)) = (from.first().and_then(|p| physical_disk(p)), physical_disk(to)) else { return 2 };
-        if a == b {
-            return 4; // measured on one SSD: 2 MB files copy 2 to 3 times as fast as with one thread, 16 KB ones 1.5 times
+    let mut seen = [false; 26];
+    let mut unknown = false;
+    let mut same_disk = false;
+    let dest_disk = to.and_then(physical_disk);
+    if let Some(dst) = to {
+        match seek_probe(dst) {
+            Some(true) => return 1,
+            None => unknown = true,
+            _ => {}
         }
     }
+    for path in from {
+        let Some(slot) = drive_slot(path) else {
+            unknown = true;
+            continue;
+        };
+        if std::mem::replace(&mut seen[slot], true) { continue; }
+        match seek_probe(path) {
+            Some(true) => return 1,
+            None => unknown = true,
+            _ => {}
+        }
+        if to.is_some() {
+            match (dest_disk, physical_disk(path)) {
+                (Some(a), Some(b)) => same_disk |= a == b,
+                _ => unknown = true,
+            }
+        }
+    }
+    if unknown || from.is_empty() { return 2; }
+    if same_disk { return 4; }
     // two separate SSDs: eight parallel streams, as before, at the background priority set on each worker
     8
 }

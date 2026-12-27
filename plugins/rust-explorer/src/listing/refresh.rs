@@ -168,7 +168,7 @@ unsafe fn take_in_place(h: HWND, fresh: &[Row]) { unsafe {
         (st.list, st.main_list, rows, biggest)
     });
     let Some(biggest) = biggest else { return };
-    for i in rows { put(list, LVM_REDRAWITEMS, i, i as isize); }
+    super::viewport::redraw(list, main, &rows);
     ui::folder_size_fits(main, biggest); // the Size column may need more room
     ui::status_dirty(h);
     details::refresh();

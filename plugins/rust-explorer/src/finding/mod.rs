@@ -148,15 +148,13 @@ pub(super) fn on_search_step(h: HWND, step: SearchStep) {
     if !wm::LISTING.is_live(step.era) {
         return;
     }
-    let (list, n, first) = ST.with_borrow_mut(|st| {
-        let first = st.rows.is_empty() && !step.rows.is_empty();
-        if !step.rows.is_empty() {
-            st.rows.extend(step.rows);
-        }
-        (st.list, st.rows.len(), first)
+    let (list, n, before) = ST.with_borrow_mut(|st| {
+        let before = st.rows.len();
+        st.rows.extend(step.rows);
+        (st.list, st.rows.len(), before)
     });
-    const LVSICF_NOSCROLL: isize = 0x0002;
-    put(list, LVM_SETITEMCOUNT, n, LVSICF_NOSCROLL);
+    let first = before == 0 && n > 0;
+    crate::listing::viewport::append(list, before, n);
     // the columns were measured while the list was still empty
     if first || step.done { unsafe { ui::measure_columns(list, true) }; }
     if step.done {

@@ -35,4 +35,7 @@ New-Item -ItemType Directory -Force "$root\payload" | Out-Null
 foreach ($file in $payload) {
     Copy-Item -LiteralPath $file.source -Destination (Join-Path "$root\payload" $file.name) -Force
 }
+if ($env:WINRUST_PGO -eq '1') {
+    & "$PSScriptRoot\optimize-search.ps1"
+}
 Write-Host "payload\ refreshed"
