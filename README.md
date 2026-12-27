@@ -4,7 +4,7 @@
 
 An independent fork of [HuhDept/WinRust](https://github.com/HuhDept/WinRust) for Windows 10 and 11. It includes a Rust file manager, search service, taskbar, Task Manager and other shell components.
 
-**[Download WinRust+ 0.9.1 for Windows x64](https://github.com/2twofactorauth3-star/WinRustPlus/releases/download/v0.9.1/WinRustPlus-0.9.1-x64.exe)** · [Checksums, licenses and release notes](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v0.9.1)
+**[Download WinRust+ 0.9.2 for Windows x64](https://github.com/2twofactorauth3-star/WinRustPlus/releases/download/v0.9.2/WinRustPlus-0.9.2-x64.exe)** · [Checksums, licenses and release notes](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v0.9.2)
 
 This experimental installer is unsigned and requires administrator approval. Check that the original WinRust is not installed first.
 
@@ -17,6 +17,10 @@ This experimental installer is unsigned and requires administrator approval. Che
 Desktop and taskbar replacements are optional. Remove WinRust+ from Windows Settings → Apps → Installed apps.
 
 ## What changed
+
+Version 0.9.2 restores NTFS snapshots with fewer copies and uses AVX2 on supported x64 systems for long ASCII names. The file manager prepares sort keys for frequent folders, batches updates to visible rows and adjusts the thumbnail cache and copy workers to available resources. [Performance tests and scope in Russian](docs/performance-0.9.2.md).
+
+### Version 0.9.1
 
 The desktop sorts only new entries when refreshing a mirrored folder. The taskbar matches windows to pinned icons in one pass. Installing it leaves PowerShell profiles untouched.
 
