@@ -25,17 +25,17 @@ enum Action {
 
 fn choose(parent: HWND, initial: Choice, installing: bool) -> Action {
     let title = wide("WinRust+ Explorer");
-    let heading = wide(t!("Оформление файлового менеджера", "File manager style"));
+    let heading = wide(t!("Оформление файлового менеджера", "File manager style", tw: "檔案管理員樣式"));
     let body = wide(t!(
         "Выберите вид новых окон. Без галочки WinRust+ запускается отдельно. Рабочий стол и панель задач Windows останутся прежними.",
-        "Choose the style for new windows. Leave the box unchecked to run separately. The Windows desktop and taskbar stay in place."
+        "Choose the style for new windows. Leave the box unchecked to run separately. The Windows desktop and taskbar stay in place.", tw: "選擇新視窗的樣式。不勾選即可獨立執行。Windows 桌面與工作列會保持不變。"
     ));
     let check = wide(t!("Открывать папки и диски в WinRust+ вместо Проводника",
-                        "Open folders and drives in WinRust+ by default"));
-    let win = wide(t!("В стиле Windows 11", "Windows 11 style"));
-    let classic = wide(t!("Классический WinRust+", "Classic WinRust+"));
-    let save = wide(if installing { t!("Продолжить", "Continue") } else { t!("Сохранить", "Save") });
-    let restore = wide(t!("Вернуть Проводник Windows", "Restore Windows Explorer"));
+                        "Open folders and drives in WinRust+ by default", tw: "預設使用 WinRust+ 開啟資料夾與磁碟機"));
+    let win = wide(t!("В стиле Windows 11", "Windows 11 style", tw: "Windows 11 樣式"));
+    let classic = wide(t!("Классический WinRust+", "Classic WinRust+", tw: "經典 WinRust+"));
+    let save = wide(if installing { t!("Продолжить", "Continue", tw: "繼續") } else { t!("Сохранить", "Save", tw: "儲存") });
+    let restore = wide(t!("Вернуть Проводник Windows", "Restore Windows Explorer", tw: "還原 Windows 檔案總管"));
     let buttons = [
         TASKDIALOG_BUTTON { nButtonID: SAVE, pszButtonText: save.as_ptr() },
         TASKDIALOG_BUTTON { nButtonID: RESTORE, pszButtonText: restore.as_ptr() },
@@ -66,7 +66,7 @@ fn choose(parent: HWND, initial: Choice, installing: bool) -> Action {
     };
     let (mut button, mut radio, mut checked) = (0, 0, 0);
     if unsafe { TaskDialogIndirect(&cfg, &mut button, &mut radio, &mut checked) } < 0 {
-        notification(parent, t!("Не удалось открыть настройки.", "Could not open settings."), true);
+        notification(parent, t!("Не удалось открыть настройки.", "Could not open settings.", tw: "無法開啟設定。"), true);
         return Action::Cancel;
     }
     match button {

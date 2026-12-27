@@ -14,7 +14,7 @@ fn handler() -> Value {
 }
 
 fn conflict(key: &str) -> String {
-    format!("{} · {key}", t!("Привязка папки уже изменена", "Folder association has already changed"))
+    format!("{} · {key}", t!("Привязка папки уже изменена", "Folder association has already changed", tw: "資料夾關聯已變更"))
 }
 
 struct Binding {
@@ -115,7 +115,7 @@ pub(crate) fn enable() -> Result<(), String> {
     let _guard = Guard::acquire()?;
     let sid = owner()?;
     if rx_installed() || !files_dir().join(FILES_EXE).is_file() {
-        return Err(t!("Нужна отдельная установка WinRust+ Файлы", "Install WinRust+ Files in standalone mode first").into());
+        return Err(t!("Нужна отдельная установка WinRust+ Файлы", "Install WinRust+ Files in standalone mode first", tw: "請先安裝獨立版 WinRust+ 檔案管理員").into());
     }
     if let Some(snapshot) = registry::load()? {
         if snapshot.sid != sid {
@@ -125,7 +125,7 @@ pub(crate) fn enable() -> Result<(), String> {
             return Ok(());
         }
         restore(&snapshot)?;
-        return Err(t!("Предыдущая привязка отменена. Повторите включение.", "Previous binding reverted. Enable again.").into());
+        return Err(t!("Предыдущая привязка отменена. Повторите включение.", "Previous binding reverted. Enable again.", tw: "已還原先前的關聯。請重新啟用。").into());
     }
     let bindings = CLASSES.map(|class| Binding::new(sid, class));
     let original = as_owner(sid, || {

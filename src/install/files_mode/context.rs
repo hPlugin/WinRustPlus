@@ -18,7 +18,7 @@ impl Guard {
             }
             unsafe { CloseHandle(handle) };
         }
-        Err(t!("Привязки папок заняты", "Folder associations are busy").into())
+        Err(t!("Привязки папок заняты", "Folder associations are busy", tw: "資料夾關聯忙碌中").into())
     }
 }
 
@@ -32,7 +32,7 @@ impl Drop for Guard {
 }
 
 pub(super) fn wrong_user() -> String {
-    t!("Проверьте учётную запись Windows для привязок папок", "Check the Windows account for folder associations").into()
+    t!("Проверьте учётную запись Windows для привязок папок", "Check the Windows account for folder associations", tw: "請檢查資料夾關聯的 Windows 帳戶").into()
 }
 
 fn thread_sid() -> Option<String> {

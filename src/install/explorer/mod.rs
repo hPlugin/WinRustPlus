@@ -100,7 +100,7 @@ fn mismatched_exports_msg() -> String {
 pub(crate) fn rx_install() -> Result<(), String> {
     if crate::install::files_mode::has_backup() {
         return Err(t!("Сначала верните Проводник Windows в настройках файлового менеджера.",
-            "Restore Windows Explorer in File manager settings first.").into());
+            "Restore Windows Explorer in File manager settings first.", tw: "請先在檔案管理員設定中還原 Windows 檔案總管。").into());
     }
     // Honor a GPO-pinned shell: do not replace Explorer when an administrator has set a custom user interface.
     if winrust_common::policy::shell_is_gpo_managed(&winrust_common::policy::read_shell_policy()) {

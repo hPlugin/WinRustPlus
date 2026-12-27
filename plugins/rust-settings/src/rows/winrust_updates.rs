@@ -136,7 +136,7 @@ pub(crate) fn winrust_update_rows() -> Vec<Row> {
     let mut rows = vec![
         head("WinRust+"),
         Row::Item(
-            t!("Файловый менеджер и возврат Проводника", "File manager and Explorer restore").into(),
+            t!("Файловый менеджер и возврат Проводника", "File manager and Explorer restore", tw: "檔案管理員與還原檔案總管").into(),
             String::new(),
             Cmd::FileManagerSettings,
         ),

@@ -526,6 +526,8 @@ pub fn text(l: Lang, en: &str) -> Option<&'static str> {
             _ => return None,
         },
         Lang::ZhTw => match en {
+            "Windows 11 or WinRust+ style. Optionally open folders by default." => "Windows 11 或 WinRust+ 樣式。可設為預設的資料夾開啟方式。",
+            "Default folder handling is optional." => "可選擇是否預設使用此程式開啟資料夾。",
             "Text file" => "文字檔",
             "Media file" => "媒體檔案",
             "Most recently used" => "最近使用",
