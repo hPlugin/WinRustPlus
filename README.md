@@ -4,13 +4,25 @@
 
 An independent fork of [HuhDept/WinRust](https://github.com/HuhDept/WinRust) for Windows 10 and 11. It includes a Rust file manager, search service, taskbar, Task Manager and other shell components.
 
-**Source preview.** No verified WinRust+ installer has been released. Upstream executables install the original project.
+**[Download WinRust+ 0.9.1 for Windows x64](https://github.com/2twofactorauth3-star/WinRustPlus/releases/download/v0.9.1/WinRustPlus-0.9.1-x64.exe)** · [Checksums, licenses and release notes](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v0.9.1)
+
+This experimental installer is unsigned and requires administrator approval. Check that the original WinRust is not installed first.
+
+## Getting started
+
+1. Review the installer selection. The defaults include search, a standalone file manager, disk usage, photo viewer and settings.
+2. Press **Alt+Space** to search. Allow time for the initial drive scan.
+3. Launch **WinRust Explorer** from Start. The defaults keep Windows Explorer and Windows Search available.
+
+Desktop and taskbar replacements are optional. Remove WinRust+ from Windows Settings → Apps → Installed apps.
 
 ## What changed
 
+The desktop sorts only new entries when refreshing a mirrored folder. The taskbar matches windows to pinned icons in one pass. Installing it leaves PowerShell profiles untouched.
+
 Folder search now checks ancestry and exclusions together. The first 16 path components fit on the stack. Deeper paths use a dynamic buffer. The service streams matching paths into one reply in index order. [See the implementation](plugins/rust-search/src/search/paths.rs) and [compare both versions](docs/benchmark.md).
 
-Updates from the original WinRust channel are disabled. Until the fork has a signed release channel, update manually from source.
+Updates from the original WinRust channel are disabled. Until the fork has a signed release channel, use the releases published by this fork.
 
 On a synthetic index of 100,000 files, returning 10,000 paths was 2.42–3.66× faster across three runs. Single-hit queries showed no consistent gain. [Measurements and limitations](docs/benchmark.md).
 

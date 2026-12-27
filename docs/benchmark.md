@@ -34,3 +34,25 @@ cargo test --manifest-path $manifest --release --locked --bin rs
 The [fixture](../plugins/rust-search/src/search/paths/tests.rs) contains 100,000 generated file names under seven directory entries. Four warm-up pairs precede 31 timed pairs for each case. The order alternates. The test checks byte-for-byte equality before timing. Additional tests cover hard links, Unicode, incomplete indexes, missing parents, cycles, deep paths and the response limit.
 
 The observed ranges describe this machine and synthetic workload. Exact timings depend on scheduling, toolchain and hardware. A narrow query was slightly slower in the third run. No Windows Explorer comparison was made.
+
+## Desktop and taskbar in 0.9.1
+
+The following local measurements isolate two operations. The timing excludes filesystem reads, window enumeration and rendering. The reference and modified implementations run against identical generated input on the same PC. The figures describe these functions only.
+
+| Mirrored folder refresh, 5,000 names | Upstream | WinRust+ |
+|---|---:|---:|
+| Initial reconciliation | 148.05 ms | 2.12 ms |
+| 4,900 saved entries | 81.63 ms | 0.567 ms |
+| All entries saved | 92.34 ms | 0.516 ms |
+
+The [desktop test](../plugins/rust-explorer/src/fences/mirror/order.rs) alternates both implementations and reports the median of nine pairs after a warm-up. It checks the resulting names and their order. The unit test covers 1,536 combinations of saved and current names, including Unicode, repeated names and a second refresh.
+
+The [taskbar test](../plugins/topbar/src/pinmatch/compare.rs) matches 12,000 windows to 24 pinned entries per sample. Three runs gave medians of 2.0994 → 0.9834 ms, 2.4573 → 0.9727 ms and 1.5843 → 0.7937 ms. Each run uses four warm-ups and 21 measured pairs. The unit test compares the selected pin and the state shared between successive matches in 14,580 cases.
+
+```powershell
+$env:CARGO_TARGET_DIR = Join-Path $env:TEMP 'WinRustPlus-tests'
+cargo test --release --locked -p rust-explorer bench_mirror_refresh -- --ignored --nocapture
+cargo test --release --locked -p topbar compare_pin_matching -- --ignored --nocapture
+```
+
+Эти замеры показывают время сверки имён в папках на рабочем столе и подбора значков для открытых окон. Чтение файлов, получение списка окон и отрисовка не измерялись.
