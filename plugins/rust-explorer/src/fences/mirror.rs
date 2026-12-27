@@ -10,36 +10,21 @@ pub(crate) fn folder_sheet_title(folder: &Path) -> Option<String> {
     folder.file_name().map(|n| n.to_string_lossy().into_owned()).filter(|n| !n.is_empty())
 }
 
-/// Reads a mirrored folder's direct children for its sheet. `std::fs::read_dir` follows the sync-root / reparse paths
-/// used by OneDrive and lists cloud-placeholder names without downloading file contents. Names are sorted
-/// case-insensitively so the wall does not reshuffle between enumerations. None on an unavailable folder: the caller
-/// keeps its last successfully loaded names.
-pub(crate) fn folder_names(folder: &Path) -> Option<Vec<String>> {
+mod order;
+
+/// An unavailable folder keeps its last successful listing.
+fn read_names(folder: &Path) -> Option<Vec<String>> {
     let rd = fs::read_dir(folder).ok()?;
-    let mut names: Vec<String> = rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
-    names.sort_by(|a, b| a.to_lowercase().cmp(&b.to_lowercase()).then_with(|| a.cmp(b)));
-    Some(names)
+    Some(rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect())
 }
 
-/// Reconciles a live folder listing with the sheet's remembered display order: members still present keep their
-/// positions (including a manual drag or menu sort), names that disappeared are dropped, and newly created files are
-/// appended in the folder's case-insensitive name order.
-pub(crate) fn merge_folder_order(existing: &[String], current_alpha: &[String]) -> Vec<String> {
-    let known: std::collections::HashSet<&str> = current_alpha.iter().map(String::as_str).collect();
-    let mut order: Vec<String> = existing.iter().filter(|n| known.contains(n.as_str())).cloned().collect();
-    for name in current_alpha { if !order.contains(name) { order.push(name.clone()); } }
-    order
+pub(crate) fn folder_names(folder: &Path) -> Option<Vec<String>> {
+    read_names(folder).map(order::sorted)
 }
 
-/// Refreshes one folder-backed sheet's runtime item list from disk while preserving the remembered relative order.
-/// True when the visible membership or order changed.
 pub(crate) fn refresh_sheet_folder(sheet: &mut Sheet) -> bool {
-    let Some(folder) = sheet.folder.clone() else { return false };
-    let Some(current) = folder_names(&folder) else { return false };
-    let names = merge_folder_order(&sheet.items, &current);
-    if sheet.items == names { return false; }
-    sheet.items = names;
-    true
+    let Some(current) = sheet.folder.as_deref().and_then(read_names) else { return false };
+    order::refresh(&mut sheet.items, current)
 }
 
 /// Re-enumerates every mirrored folder on the UI thread. Called before saved fences are shown, right after choosing a

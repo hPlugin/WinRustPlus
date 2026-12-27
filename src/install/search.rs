@@ -35,13 +35,13 @@ pub(crate) fn has_wsearch() -> bool {
     i18n::svc::exists("WSearch")
 }
 
-/// The switch in the component's settings: Windows' own search stays on next to ours (#1011). No value = off. In HKLM, where only
+/// The switch in the component's settings: Windows' own search stays on next to ours (#1011). WinRust+ keeps Windows Search by default. In HKLM, where only
 /// an administrator writes; a preference, so it outlives an uninstall.
 const KEEP_KEY: &str = r"HKLM\SOFTWARE\plugin-launcher";
 const KEEP: &str = "KeepWindowsSearch";
 
 pub(crate) fn keep_windows_search() -> bool {
-    i18n::reg::get_dword(KEEP_KEY, KEEP) == Some(1)
+    i18n::reg::get_dword(KEEP_KEY, KEEP) != Some(0)
 }
 
 /// What the component says instead of its usual text (which promises to switch Windows' search off) while that one is kept.

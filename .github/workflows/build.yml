@@ -53,12 +53,38 @@ jobs:
         run: python -X utf8 scripts/check-adr-lines.py ${{ github.event_name == 'pull_request' && '--base HEAD^1' || '--warn-only' }}
       - name: Build all (plugins, payload, installer)
         run: powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1
+      - name: Save standalone applications for verification
+        if: matrix.os == 'windows-latest' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: WinRustPlus-Apps
+          path: |
+            payload/rust-explorer.exe
+            payload/rs.exe
+            payload/rs-launcher.exe
+            payload/rust-settings.exe
+            payload/rs-wallpaper.exe
+            payload/photoview.exe
+            payload/wiztree.exe
+          retention-days: 7
+      - name: Validate installer and preview the five default components
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $expected = 'rust-search', 'wiztree', 'photoview', 'rust-settings', 'rust-explorer-app'
+          $json = & ./target/release/plugin-launcher.exe install @expected --dry-run --json | Out-String
+          if ($LASTEXITCODE) { throw 'Preview failed' }
+          $items = ($json | ConvertFrom-Json).components.name
+          if (Compare-Object $expected $items) { throw 'Unexpected installer components' }
+          $entries = @(Get-Content payload.txt | Where-Object { $_ -match '^[^#]+\.exe\s*=' })
+          if ($entries.Count -ne 19) { throw 'Expected 19 payload programs' }
+          Get-FileHash ./target/release/plugin-launcher.exe | Format-List
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: ${{ matrix.artifact }}
+          path: target/release/plugin-launcher.exe
       - name: Test localized WinTools shortcuts
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-wintools-links.ps1
       - name: Clippy and tests
         run: powershell -ExecutionPolicy Bypass -File scripts\check.ps1
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push'
-        with:
-          name: ${{ matrix.artifact }}
-          path: target/release/plugin-launcher.exe

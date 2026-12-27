@@ -1,6 +1,6 @@
 # WinRust+ project rules
 
-- Keep the entire project directory under 3,000,000,000 bytes, including .git, hidden files, binaries and untracked files.
+- Keep the entire project directory under 300,000,000 bytes, including .git, hidden files, binaries and untracked files.
 - Run scripts/check-project-size.ps1 before delivery. Use scripts/build-plus.ps1 for full builds.
 - Keep Cargo targets, downloaded dependencies, SDKs and scratch data outside the repository.
 - WinRust+ is an independent fork. Keep the upstream license files, attribution and signed update checks intact.

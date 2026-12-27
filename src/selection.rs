@@ -85,7 +85,7 @@ pub(crate) fn replaces_nothing(name: &str) -> bool {
 
 /// What the window has picked when it opens: what is installed, and on a system without WinRust the tools that replace nothing.
 pub(crate) fn preselected(name: &str, installed: bool, fresh: bool) -> bool {
-    installed || (fresh && replaces_nothing(name))
+    installed || (fresh && (replaces_nothing(name) || matches!(name, "rust-search" | "rust-explorer-app")))
 }
 
 #[cfg(test)]
@@ -144,12 +144,12 @@ mod tests {
     }
 
     #[test]
-    fn window_starts_as_the_system_is_and_a_fresh_one_with_harmless_tools() {
-        for name in ["rust-search", "rtaskmgr-win32", "topbar", RUST_EXPLORER, "debloat", "purge", "future-plugin"] {
+    fn fresh_install_offers_search_and_standalone_apps_without_shell_replacement() {
+        for name in ["rtaskmgr-win32", "topbar", RUST_EXPLORER, "wintools", "debloat", "purge", "future-plugin"] {
             assert!(!preselected(name, false, true), "{name}");
             assert!(preselected(name, true, false), "{name}");
         }
-        for name in ["wiztree", "photoview", "rust-settings"] {
+        for name in ["wiztree", "photoview", "rust-settings", "rust-search", "rust-explorer-app"] {
             assert!(preselected(name, false, true), "{name}");
             assert!(!preselected(name, false, false), "{name}"); // removed on purpose earlier: not picked again
         }

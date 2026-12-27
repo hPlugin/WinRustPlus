@@ -26,3 +26,6 @@
 125 ICON "assets/icons/app/c5.ico"
 126 ICON "assets/icons/app/c6.ico"
 127 ICON "assets/icons/app/c7.ico"
+
+9001 RCDATA "LICENSE-MIT"
+9002 RCDATA "LICENSE-APACHE"

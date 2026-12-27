@@ -5,6 +5,55 @@
 /// (lower-case, "" when it has none).
 pub(crate) type PinKey<'a> = (usize, &'a str);
 
+/// Resolve a window while scanning the bar once. Remember a proxy match until the window's
+/// own executable has had a chance to win. Only a new implicit claim needs owned storage.
+pub(crate) fn resolve<'a>(
+    pins: impl Iterator<Item = (&'a str, PinKey<'a>)>,
+    exe: &str,
+    id: &str,
+    claimed: &mut Vec<(usize, String)>,
+    fallback: impl FnOnce() -> Option<usize>,
+) -> Option<usize> {
+    let mut first = None;
+    let mut proxy = None;
+    let mut free = None;
+    for (target, (index, app)) in pins {
+        if target.is_empty() || target != exe {
+            if proxy.is_none() && !id.is_empty() && app == id {
+                proxy = Some(index);
+            }
+            continue;
+        }
+        if app == id {
+            return Some(index);
+        }
+        first.get_or_insert(index);
+        if app.is_empty() && free.is_none() && !claimed.iter().any(|(i, _)| *i == index) {
+            free = Some(index);
+        }
+    }
+    if proxy.is_some() {
+        return proxy;
+    }
+    if first.is_none() {
+        return fallback();
+    }
+    if id.is_empty() {
+        return first;
+    }
+    if let Some((index, _)) = claimed.iter().find(|(_, app)| app == id) {
+        return Some(*index);
+    }
+    let index = free?;
+    claimed.push((index, id.to_owned()));
+    Some(index)
+}
+
+#[cfg(test)]
+#[path = "pinmatch/compare.rs"]
+mod compare;
+
+#[cfg(test)]
 /// The pins a window of `exe` with the app id `id` may join: those of its executable in bar order, then those of another
 /// one that carry its app id. A web app is pinned by its browser's proxy (msedge_proxy.exe) and runs in the browser: its
 /// window belongs there also while the browser itself is pinned (#2098). `pins` are (target, key).
@@ -14,6 +63,7 @@ pub(crate) fn candidates<'a>(pins: impl Iterator<Item = (&'a str, PinKey<'a>)> +
     same.chain(pins.filter(|(t, (_, a))| !own(t) && !id.is_empty() && *a == id)).map(|(_, k)| k).collect()
 }
 
+#[cfg(test)]
 /// The pin a window belongs to, if any. `pins` are the window's `candidates`; `claimed` remembers
 /// which AUMID-less pins already stand for a window's AppUserModelID in this pass.
 pub(crate) fn pick_pin(pins: &[PinKey], claimed: &mut Vec<(usize, String)>, id: &str) -> Option<usize> {

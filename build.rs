@@ -1,6 +1,8 @@
 use std::{env, fs, path::Path};
 
 fn main() {
+    println!("cargo:rerun-if-changed=LICENSE-MIT");
+    println!("cargo:rerun-if-changed=LICENSE-APACHE");
     println!("cargo:rerun-if-changed=app.rc");
     println!("cargo:rerun-if-changed=app.ico");
     println!("cargo:rerun-if-changed=app.manifest");

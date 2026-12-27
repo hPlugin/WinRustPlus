@@ -28,7 +28,7 @@ cargo test --manifest-path plugins/rust-search/Cargo.toml --release --locked --b
 
 ## Build the shell
 
-Run `./scripts/build-plus.ps1` from the repository root in a fresh PowerShell session. It exports committed HEAD into a new directory under `%LOCALAPPDATA%\WinRustPlusBuild`, builds there and prints the installer path. Use `-Check` for Clippy and tests. Uncommitted edits are excluded. Check the 3,000,000,000-byte checkout limit, including Git history, with `./scripts/check-project-size.ps1`.
+Run `./scripts/build-plus.ps1` from the repository root in a fresh PowerShell session. It exports committed HEAD into a new directory under `%LOCALAPPDATA%\WinRustPlusBuild`, builds there and prints the installer path. Use `-Check` for Clippy and tests. Uncommitted edits are excluded. Check the 300,000,000-byte checkout limit, including Git history, with `./scripts/check-project-size.ps1`.
 
 **Test installation in a disposable Windows VM with a snapshot.** The installer requires administrator rights and can change the shell, services, shortcuts and file associations. WinRust+ shares paths, scheduled tasks and registry keys with WinRust. Do not install them side by side. Compiling or running the search benchmark does not install the shell.
 

@@ -1,4 +1,4 @@
-//! topbar: the bottom bar instead of the taskbar, plus reshell hotkeys and the PowerShell profile block.
+//! topbar: the bottom bar instead of the taskbar, plus reshell hotkeys.
 use super::lyrics;
 use crate::*;
 
@@ -33,37 +33,6 @@ pub(crate) fn od_hidden() -> bool {
 
 pub(crate) fn set_od_hidden(v: bool) -> Result<(), String> {
     fs::create_dir_all(bar_dir()).and_then(|_| fs::write(cfg_path(), format!("hide_onedrive={}\n", v as u8))).map_err(|e| e.to_string())
-}
-
-// PowerShell profile block (profile.ps1 next to this file: zoxide, grep->rg, ll->eza, cat->bat) that lives exactly as long as topbar is installed.
-// Written to Windows PowerShell 5.1 and, if installed, pwsh 7 (each has its own $PROFILE).
-// The profile is the signed-in user's (session.rs), also when UAC was answered with another administrator.
-// $o = the profile as it is, $t = without our block, $c = the encoding to write it back with. PowerShell 5.1's Get-Content takes
-// UTF-8 without a BOM for ANSI, so the file is read through .NET: UTF-8 or a BOM; anything else byte for byte as Latin-1.
-pub(crate) fn ps_strip() -> String {
-    format!(r"$ErrorActionPreference='Stop'; {} $c=New-Object Text.UTF8Encoding($true,$true); $o=''; if(Test-Path -LiteralPath $p){{try{{$r=New-Object IO.StreamReader($p,$c,$true); try{{$o=$r.ReadToEnd(); $c=$r.CurrentEncoding}}finally{{$r.Close()}}}}catch{{$c=[Text.Encoding]::GetEncoding(28591); $o=[IO.File]::ReadAllText($p,$c)}}}}; $t=[regex]::Replace($o,'(?s)# >>> topbar >>>.*?# <<< topbar <<<\r?\n?','');", profile_path())
-}
-pub(crate) const PS_BLOCK: &str = include_str!("profile.ps1");
-pub(crate) const SHELLS: [&str; 2] = ["powershell", "pwsh"];
-
-// Where scripts are not allowed (the Windows default is Restricted) a profile only prints an error in every new window, so
-// there the block is not written and an earlier one is taken out. Process scope is ours, not the user's: skipped.
-pub(crate) fn profile_install() -> Result<(), String> {
-    let add = "New-Item -Force -ItemType Directory (Split-Path $p) | Out-Null; [IO.File]::WriteAllText($p, $t.TrimEnd() + [Environment]::NewLine + $b + [Environment]::NewLine, $c)";
-    let remove = "if($t.Trim()){[IO.File]::WriteAllText($p, $t, $c)}else{Remove-Item -LiteralPath $p}";
-    shells_run(&format!("{}$b=@'\n{PS_BLOCK}'@; $e=Get-ExecutionPolicy -List | Where-Object {{$_.Scope -ne 'Process' -and $_.ExecutionPolicy -ne 'Undefined'}} | Select-Object -First 1; if([string]$e.ExecutionPolicy -match '^(RemoteSigned|Unrestricted|Bypass)$'){{{add}}}elseif($o.Contains('# >>> topbar >>>')){{{remove}}}", ps_strip()))
-}
-
-pub(crate) fn profile_uninstall() -> Result<(), String> {
-    // a profile without our block is left as it is; one with nothing but the block is deleted
-    shells_run(&format!("{} if($t -ne $o){{if($t.Trim()){{[IO.File]::WriteAllText($p, $t, $c)}}else{{Remove-Item -LiteralPath $p}}}}", ps_strip()))
-}
-
-/// Runs `script` in every shell. Only the first (always present) can fail the call: a missing pwsh is not an error.
-pub(crate) fn shells_run(script: &str) -> Result<(), String> {
-    let r = run(&winrust_common::launch::system_program(SHELLS[0]), &["-NoProfile", "-Command", script]);
-    let _ = run(&winrust_common::launch::system_program(SHELLS[1]), &["-NoProfile", "-Command", script]);
-    r
 }
 
 /// Rusty lyrics: next to the bar. It ends at once until the user switches it on ("Rusty lyrics: on" in the search).
@@ -126,7 +95,6 @@ pub(crate) fn bar_install() -> Result<(), String> {
             let _ = winrust_common::launch::program(&dst.to_string_lossy()); // normal user token, like rs-launcher
         }
         lyrics_install(d);
-        soft(t!("профиль PowerShell не записан", "PowerShell profile was not written", ar: "لم يُكتب ملف تعريف PowerShell", ja: "PowerShell プロファイルを書き込めませんでした", pt: "o perfil do PowerShell não foi gravado", zh: "PowerShell 配置文件未写入", es: "no se escribió el perfil de PowerShell", de: "Das PowerShell-Profil wurde nicht geschrieben", fr: "le profil PowerShell n’a pas été écrit", tr: "PowerShell profili yazılamadı", tw: "未寫入 PowerShell 設定檔", uk: "профіль PowerShell не записано", pl: "nie zapisano profilu PowerShell"), profile_install()); // a shell nicety, must not fail the bar install
         Ok(())
     })
 }
@@ -169,7 +137,6 @@ pub(crate) fn bar_uninstall() -> Result<(), String> {
             let _ = fs::remove_file(la.join(r"Microsoft\WindowsApps\viewbar.cmd"));
         });
     }
-    let _ = profile_uninstall();
     // Claude Code must not keep calling an exe that is about to go. The copy runs as the user (their settings.json).
     let exe = bar_dir().join("topbar.exe");
     if exe.is_file() && winrust_common::launch::executable_args(&exe, &["--claude-hooks", "off"]) {
