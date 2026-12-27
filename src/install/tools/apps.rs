@@ -64,6 +64,7 @@ pub(crate) fn files_install() -> Result<(), String> {
 }
 
 pub(crate) fn files_uninstall() -> Result<(), String> {
+    crate::file_options::restore()?;
     tool_remove("rust-explorer-app");
     Ok(())
 }

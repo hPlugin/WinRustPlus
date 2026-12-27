@@ -132,10 +132,7 @@ pub(crate) unsafe fn close_dialog(hwnd: HWND, run: bool) {
     }
     match d.act {
         Act::Rollback => start(hwnd, PLUGINS.len(), || rollback(Settings::Ask)),
-        Act::InstallAll => {
-            let h = hwnd as isize;
-            start(hwnd, STARTING, move || apply(h))
-        }
+        Act::InstallAll => file_picker::begin(hwnd),
         Act::UpdatePicked => {
             let (h, steps) = (hwnd as isize, picked().into_iter().map(|i| (i, true)).collect());
             start(hwnd, STARTING, move || {

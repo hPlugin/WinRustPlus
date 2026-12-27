@@ -41,11 +41,16 @@ pub(crate) fn new_button_w() -> i32 {
 fn separate_address(cw: i32) -> bool { cw < sc(1100) }
 
 pub(crate) fn chrome_height(cw: i32) -> i32 {
+    if fluent::active(cw) { return sc(134); }
     sc(CHROME_H) + if separate_address(cw) { sc(44) } else { 0 }
 }
 
 pub(crate) fn layout(cw: i32, n: usize) -> Layout {
     let active = ST.with(|s| s.try_borrow().map_or(0, |s| s.active));
+    if fluent::active(cw) {
+        let (create, drives) = ST.with(|s| s.try_borrow().map_or((false, false), |s| (can_create(&s.dir), this_pc(&s.dir))));
+        return fluent::arrange(cw, n, active, create, drives);
+    }
     let TabStrip { tabs, close, prev: tabs_prev, next: tabs_next, plus, first: tab_first, visible: tab_visible } = layout_tabs(cw, n, active);
     let (by0, by1, bs) = (sc(44), sc(80), sc(36));
     let gap = sc(4);
@@ -174,6 +179,9 @@ pub unsafe fn clear_remote_tab_drag(_h: HWND) {
 }
 
 pub(crate) fn hit(l: &Layout, x: i32, y: i32) -> i32 {
+    if crate::windows11() && (asking() || searching()) && inside(&SCOPE_RECT.get(), x, y) && inside(&l.search, x, y) {
+        return SCOPE;
+    }
     for (i, c) in l.close.iter().enumerate() { if inside(c, x, y) && l.tabs.len() > 1 { return CLOSE + i as i32; } }
     for (i, t) in l.tabs.iter().enumerate() { if inside(t, x, y) { return TAB + i as i32; } }
     for (k, r) in [(BACK, &l.back), (FWD, &l.fwd), (UP, &l.up), (RELOAD, &l.reload), (NEW, &l.new), (SEARCH, &l.search), (VIEW, &l.view), (SIDE, &l.side), (MORE, &l.more), (TABS_PREV, &l.tabs_prev), (TABS_NEXT, &l.tabs_next), (PLUS, &l.plus)] {
@@ -219,9 +227,13 @@ pub fn place_edit(chrome: HWND) {
         if edit.is_null() { return; }
         let mut r: RECT = std::mem::zeroed();
         GetClientRect(chrome, &mut r);
-        let p = layout(r.right, n.max(1)).pill;
+        let l = layout(r.right, n.max(1));
+        let separate = fluent::active(r.right);
+        let p = if separate && asking() { l.search } else { l.pill };
         let eh = sc(20);
-        let right_pad = if asking() || searching() {
+        let right_pad = if separate && asking() {
+            scope_chip_metrics(chrome, &dir).map_or(sc(12), |(_, w)| fluent::chip_width(p.right - p.left, w) + sc(14))
+        } else if !separate && (asking() || searching()) {
             scope_chip_metrics(chrome, &dir).map_or(sc(16), |(_, w)| w + sc(16))
         } else {
             sc(16)

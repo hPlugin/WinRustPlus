@@ -9,6 +9,7 @@
 extern crate winrust_common;
 use winrust_common as i18n;
 mod cli;
+mod file_options;
 mod install;
 mod notify_ui;
 mod selection;
@@ -188,11 +189,11 @@ const PLUGINS: &[Plugin] = &[
         name: "rust-explorer-app",
         title: Tr("Файловый менеджер", "File manager", "ファイル マネージャー", "Gerenciador de arquivos", "文件管理器"),
         group: APPS,
-        desc: Tr("Только файловый менеджер rust-explorer: ярлык «WinRust Explorer» в меню Пуск рядом с обычной панелью задач Windows. Проводник не заменяется, topbar не нужен.", "Just the rust-explorer file manager: a 'WinRust Explorer' Start menu shortcut next to the regular Windows taskbar. Explorer is not replaced, topbar is not needed.", "ファイル マネージャー rust-explorer のみ: 通常の Windows タスク バーと一緒に使える「WinRust Explorer」のスタート メニュー ショートカットです。エクスプローラーは置き換えず、topbar も不要です。", "Só o gerenciador de arquivos rust-explorer: um atalho 'WinRust Explorer' no menu Iniciar, ao lado da barra de tarefas normal do Windows. O Explorer não é substituído e o topbar não é necessário.", "仅安装 rust-explorer 文件管理器：在开始菜单中添加「WinRust Explorer」快捷方式，与常规 Windows 任务栏一起使用。不替换资源管理器，也不需要 topbar。"),
-        warn: Tr("Ничего системного не меняется: файл в Program Files и ярлык в меню Пуск.", "Nothing in the system changes: a file in Program Files and a Start menu shortcut.", "システムは何も変更しません: Program Files のファイルとスタート メニューのショートカットだけです。", "Nada no sistema muda: um arquivo em Arquivos de Programas e um atalho no menu Iniciar.", "不更改任何系统设置：仅在 Program Files 中放置文件并添加开始菜单快捷方式。"),
+        desc: Tr("Стиль Windows 11 или WinRust+. Открытие папок по умолчанию можно включить отдельно.", "Windows 11 or WinRust+ style. Optionally open folders by default.", "Windows 11 または WinRust+ スタイル", "Estilo Windows 11 ou WinRust+", "Windows 11 或 WinRust+ 风格"),
+        warn: Tr("Открытие папок в WinRust+ настраивается отдельно.", "Default folder handling is optional.", "フォルダーの設定は任意です。", "Pastas padrão opcionais.", "可选择默认文件夹处理方式。"),
         installed: || files_dir().join(FILES_EXE).is_file(),
         actions: Some((files_install, files_uninstall)),
-        settings: false,
+        settings: true,
         bulk: false, // an extra: never part of "install everything"
         glyph: "\u{E8B7}", // folder
     },
@@ -271,6 +272,10 @@ fn main() {
         let demo = cfg!(debug_assertions) && args.iter().any(|a| a == "--demo-update");
         let apply = args.iter().position(|a| a == "--apply").and_then(|i| args.get(i + 1)).cloned();
         updater_ui::run(demo, apply);
+        return;
+    }
+    if args.as_slice() == ["files", "settings"] {
+        ui::file_picker::settings(null_mut());
         return;
     }
     if !args.is_empty() {

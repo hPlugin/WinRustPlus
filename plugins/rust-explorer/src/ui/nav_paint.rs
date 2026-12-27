@@ -23,7 +23,7 @@ pub(crate) unsafe fn paint_nav(hwnd: HWND) {
     DeleteObject(bg);
     winrust_common::style::backdrop(dc, cr, sc(100) as f32 / 100.0);
     SetBkMode(dc, TRANSPARENT as i32);
-    let (f_txt, f_head, f_glyph, f_small) = (kept_font(13, 400, ui_face()) as HFONT, kept_font(12, 600, ui_face()) as HFONT, kept_font(16, 400, winrust_common::style::icon_face()) as HFONT, kept_font(11, 400, ui_face()) as HFONT);
+    let (f_txt, f_head, f_glyph, f_small) = (kept_font(if crate::windows11() { 14 } else { 13 }, 400, ui_face()) as HFONT, kept_font(12, 600, ui_face()) as HFONT, kept_font(16, 400, winrust_common::style::icon_face()) as HFONT, kept_font(11, 400, ui_face()) as HFONT);
     let f_pin = kept_font(11, 400, winrust_common::style::icon_face()) as HFONT;
     let of = SelectObject(dc, f_txt);
     // where we are = the deepest item that contains the current folder
@@ -77,7 +77,7 @@ pub(crate) unsafe fn paint_nav(hwnd: HWND) {
                 end -= sc(18);
             }
             if let Some(c) = label.filter(|_| inset == 0) { spot(dc, end - sc(8), (line.top + line.bottom) / 2, c); end -= sc(18); }
-            text(dc, &it.title, rc(line.left + sc(48), line.top, end, line.bottom), mix(pal().dim, pal().text, ta.max(th)), DT_LEFT);
+            text(dc, &it.title, rc(line.left + sc(48), line.top, end, line.bottom), mix(pal().dim, pal().text, if crate::windows11() { 0.78 + 0.22 * ta.max(th) } else { ta.max(th) }), DT_LEFT);
             if let Some(drive) = it.cap {
                 let bar = rc(r.left + sc(48), y + sc(spacing.nav_bar), r.right - sc(14), y + sc(spacing.nav_bar + 4));
                 usage_bar(dc, bar, pal().bg, drive);

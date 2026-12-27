@@ -2,6 +2,7 @@
 //! process/registry helpers, the embedded payload, and one file per plugin with its install/uninstall pair.
 use crate::*;
 mod explorer;
+pub(crate) mod files_mode;
 mod journal;
 mod lyrics;
 mod owned;
@@ -211,6 +212,7 @@ pub(crate) fn leftovers(name: &str) -> bool {
                 }),
                 "rust-settings" => starts_at_logon("WinRustWallpaper", &st_dir().join("rs-wallpaper.exe"), "")
                     || starts_at_logon("WinRustNightLight", &st_dir().join("rust-settings.exe"), " --nightlight"),
+                "rust-explorer-app" => files_mode::has_backup(),
                 "wintools" => wt_leftovers(),
                 "photoview" => i18n::reg::exists(r"HKLM\SOFTWARE\WinRust\PhotoView\Capabilities", Some("ApplicationName")),
                 _ => false,

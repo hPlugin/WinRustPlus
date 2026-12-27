@@ -92,6 +92,8 @@ mod wall;
 mod wndproc;
 use wndproc::proc;
 mod main_helpers;
+mod file_mode;
+use file_mode::windows11;
 use main_helpers::*;
 #[cfg(test)]
 mod main_tests;
@@ -130,6 +132,7 @@ fn main() {
     }
     let desktop = winrust_common::launch::args().nth(1).as_deref() == Some("--desktop");
     if !desktop && !bin && startup::stop_for_forwarding() { return; }
+    if !desktop && !bin && file_mode::handle_verb() { return; }
     let _desktop_guard = if desktop {
         match claim_desktop_instance() {
             Some(g) => Some(g),

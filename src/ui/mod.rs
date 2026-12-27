@@ -1,4 +1,5 @@
 mod actions;
+pub(crate) mod file_picker;
 mod art;
 mod boxes;
 mod desk;

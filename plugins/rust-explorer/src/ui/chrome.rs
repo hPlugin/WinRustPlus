@@ -111,7 +111,7 @@ pub unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> L
                     PRESS.set((CRUMB + i as i32, now()));
                     PostMessageW(GetParent(h), WM_UI, 21, i as isize); // a path part: go there
                 } else if inside(&l.pill, x, y) {
-                    if searching() { crate::edits::search_focus(); } else { crate::edits::address_focus(); }
+                    if searching() && l.search.right - l.search.left <= sc(36) { crate::edits::search_focus(); } else { crate::edits::address_focus(); }
                 }
                 InvalidateRect(h, ptr::null(), 0);
                 return 0;

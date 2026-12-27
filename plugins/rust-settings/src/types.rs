@@ -149,6 +149,7 @@ pub(crate) enum Cmd {
     EmptyBin,
     /// Check for a newer WinRust without admin rights (read-only).
     WinRustUpdate,
+    FileManagerSettings,
     /// Apply a detected WinRust update in-place inside Settings (asks UAC when clicked).
     WinRustApply(String),
     /// Restart one stale updated component in-place from Settings.

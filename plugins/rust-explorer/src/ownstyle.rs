@@ -8,8 +8,19 @@ pub(super) const FIRST: usize = 250;
 pub(super) const LAST: usize = FIRST + 1 + ALL.len();
 
 /// The choice, for every window of this user; no file = as the bar.
-fn file() -> PathBuf { icons_marker().with_file_name("folder-style.txt") }
-fn saved() -> OwnStyle { OwnStyle::parse(&fs::read_to_string(file()).unwrap_or_default()) }
+fn file() -> PathBuf {
+    let name = if crate::windows11() { "folder-win11-style.txt" } else { "folder-style.txt" };
+    icons_marker().with_file_name(name)
+}
+
+fn fluent_choice(own: OwnStyle) -> bool {
+    matches!(own, OwnStyle::Windows | OwnStyle::Fixed(style::Style::Win11Light | style::Style::Win11Dark))
+}
+
+fn saved() -> OwnStyle {
+    let own = OwnStyle::parse(&fs::read_to_string(file()).unwrap_or_default());
+    if crate::windows11() && !fluent_choice(own) { OwnStyle::Windows } else { own }
+}
 
 /// Takes the saved choice: at the start, and when a window (this one too) broadcasts a new look.
 pub(super) fn load() { style::set_own_style(saved()); }
@@ -28,6 +39,7 @@ pub(super) unsafe fn append(m: HMENU) {
     unsafe {
         let sub = CreatePopupMenu();
         for id in FIRST..=LAST {
+            if crate::windows11() && !fluent_choice(choice(id)) { continue; }
             let label = match choice(id) {
                 OwnStyle::Bar => t!("Как у панели", "Same as the bar", ar: "مثل الشريط", ja: "バーと同じ", pt: "Igual à barra", zh: "与任务栏相同", es: "Igual que la barra", de: "Wie die Leiste", fr: "Comme la barre", tr: "Çubukla aynı", tw: "與工作列相同", ko: "작업 표시줄과 동일", uk: "Як у панелі", pl: "Taki sam jak pasek"),
                 OwnStyle::Windows => t!("Как у приложений Windows (светлая или тёмная)", "Like Windows apps (light or dark)", ar: "مثل تطبيقات Windows (فاتح أو داكن)", ja: "Windows のアプリ モードに合わせる (ライト / ダーク)", pt: "Como os aplicativos do Windows (claro ou escuro)", zh: "跟随 Windows 应用模式（浅色或深色）", es: "Como las aplicaciones de Windows (claro u oscuro)", de: "Wie Windows-Apps (hell oder dunkel)", fr: "Comme les applications Windows (clair ou sombre)", tr: "Windows uygulamaları gibi (açık veya koyu)", tw: "跟隨 Windows 應用程式模式（淺色或深色）", ko: "Windows 앱 모드에 맞춤(밝게 또는 어둡게)", uk: "Як у програм Windows (світла або темна)", pl: "Jak aplikacje Windows (jasny lub ciemny)"),

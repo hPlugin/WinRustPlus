@@ -10,6 +10,16 @@ pub fn dark_title(h: HWND) {
         let set = |attr: u32, v: i32| { DwmSetWindowAttribute(h, attr, &v as *const _ as _, 4); };
         set(20, !winrust_common::style::style().light() as i32); // immersive dark mode, except on the light style
         set(33, if winrust_common::style::style().square() { 1 } else { 2 }); // round corners, square in the terminal and tiling styles
+        if crate::windows11() && !winrust_common::style::high_contrast() {
+            // DWMSBT_TABBEDWINDOW (Mica Alt). Windows 10 keeps the solid caption.
+            let backdrop = 4i32;
+            if DwmSetWindowAttribute(h, 38, &backdrop as *const _ as _, 4) >= 0 {
+                set(35, -1);
+                set(36, -1);
+                set(34, -1);
+                return;
+            }
+        }
         set(35, pal().bg as i32); // caption
         set(36, pal().text as i32); // caption text
         set(34, pal().line as i32); // border

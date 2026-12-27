@@ -134,7 +134,12 @@ pub(crate) fn winrust_update_rows() -> Vec<Row> {
     };
 
     let mut rows = vec![
-        head("WinRust"),
+        head("WinRust+"),
+        Row::Item(
+            t!("Файловый менеджер и возврат Проводника", "File manager and Explorer restore").into(),
+            String::new(),
+            Cmd::FileManagerSettings,
+        ),
         Row::Info(t!("Установленная версия", "Installed version", ar: "الإصدار المثبّت", ja: "インストール済みバージョン", pt: "Versão instalada", zh: "已安装版本", es: "Versión instalada", de: "Installierte Version", fr: "Version installée", tr: "Kurulu sürüm", tw: "已安裝版本", ko: "설치된 버전", uk: "Встановлена версія", pl: "Zainstalowana wersja").into(), winrust_version()),
         Row::Info(t!("Состояние", "Status", ar: "الحالة", ja: "状態", pt: "Status", zh: "状态", es: "Estado", de: "Status", fr: "État", tr: "Durum", tw: "狀態", ko: "상태", uk: "Стан", pl: "Stan").into(), status),
     ];

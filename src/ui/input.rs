@@ -127,7 +127,11 @@ pub(crate) unsafe fn click(hwnd: HWND, id: usize) {
             if let Some(wt) = wt_index() { SETTINGS.set(Some(wt)); HOVER.set(None); repaint(); }
         }
         (0, i) if (ID_GEAR..ID_CHECK).contains(&i) => {
-            SETTINGS.set(Some(i - ID_GEAR));
+            if PLUGINS[i - ID_GEAR].name == "rust-explorer-app" {
+                file_picker::settings(hwnd);
+            } else {
+                SETTINGS.set(Some(i - ID_GEAR));
+            }
             HOVER.set(None);
             repaint();
         }
@@ -164,8 +168,7 @@ pub(crate) unsafe fn click(hwnd: HWND, id: usize) {
         (0, ID_MAIN) => {
             let (rm, add) = diff();
             if rm.is_empty() && add.iter().all(|&i| replaces_nothing(PLUGINS[i].name)) {
-                let h = hwnd as isize;
-                return start(hwnd, STARTING, move || apply(h)); // nothing in Windows changes: no questions
+                return file_picker::begin(hwnd);
             }
             let mut text = String::new();
             if !add.is_empty() {

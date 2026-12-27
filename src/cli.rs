@@ -189,7 +189,11 @@ pub(crate) fn cli(args: &[String]) -> i32 {
             return if failed { 1 } else { 0 };
         }
         // every installed non-cleanup plugin in table order (one UAC prompt for all); cleanup tools like purge/debloat are skipped
-        ["update", "all"] => {
+        ["files", "restore"] if yes => file_options::restore_text(),
+        ["files", style @ ("windows11" | "winrust")] if yes => {
+            file_options::Choice { windows11: *style == "windows11", folders: true }.save()
+        }
+        ["update", "all"] | ["update", "all", "windows11"] if words.len() == 2 || yes => {
             let mut failed = false;
             for i in updatable_all((0..PLUGINS.len()).map(|i| (i, PLUGINS[i].actions.is_some(), PLUGINS[i].group != CLEANUP, (PLUGINS[i].installed)()))) {
                 match install_plugin(i) {
@@ -198,6 +202,12 @@ pub(crate) fn cli(args: &[String]) -> i32 {
                         failed = true;
                         say(&tf!("ошибка: {0}: {1}", "error: {0}: {1}", ar: "خطأ: {0}: {1}", ja: "エラー: {0}: {1}", pt: "erro: {0}: {1}", zh: "错误：{0}：{1}", es: "error: {0}: {1}", de: "Fehler: {0}: {1}", fr: "erreur : {0} : {1}", tr: "hata: {0}: {1}", tw: "錯誤：{0}：{1}", uk: "помилка: {0}: {1}", pl: "błąd: {0}: {1}", PLUGINS[i].name, e));
                     }
+                }
+            }
+            if !failed && words.len() == 3 {
+                match (file_options::Choice { windows11: true, folders: true }).save() {
+                    Ok(m) => say(&m),
+                    Err(e) => { say(&e); failed = true; }
                 }
             }
             return if failed { 1 } else { 0 };
