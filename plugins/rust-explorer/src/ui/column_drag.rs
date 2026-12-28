@@ -101,7 +101,7 @@ pub(crate) unsafe extern "system" fn hdr_sub(h: HWND, m: u32, wp: WPARAM, lp: LP
             let layout = &*(lp as *const HDLAYOUT);
             if result != 0 && !layout.pwpos.is_null() && !layout.prc.is_null() {
                 let pos = &mut *layout.pwpos;
-                let height = pos.cy.max(sc(28));
+                let height = pos.cy.max(sc(29));
                 (*layout.prc).top += height - pos.cy;
                 pos.cy = height;
             }

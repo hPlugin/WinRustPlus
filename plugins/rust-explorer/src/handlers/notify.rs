@@ -293,7 +293,7 @@ mod tests {
     fn show(dir: &str, names: &[&str]) {
         ST.with_borrow_mut(|st| {
             st.dir = PathBuf::from(dir);
-            st.rows = names.iter().map(|n| Row { display_date: None, name: n.to_string(), dir: false, size: 0, time: 0, icon: -1, thumb: -2, hdr: false, grp: -1 }).collect();
+            st.rows = names.iter().map(|n| Row { faded: false, display_date: None, name: n.to_string(), dir: false, size: 0, time: 0, icon: -1, thumb: -2, hdr: false, grp: -1 }).collect();
         });
     }
 

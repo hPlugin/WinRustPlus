@@ -36,7 +36,7 @@ pub(crate) unsafe fn paint_nav(hwnd: HWND) {
     let gap = NAVGAP.get().filter(|_| drag_sec.is_some());
     let gap_line = |dc: HDC, y: i32| fill(dc, rc(sc(24), y - sc(1), cr.right - sc(24), y + sc(1)), pal().accent, sc(1));
     let spacing = compact::cur();
-    let right = cr.right - sc(8) - nav_bar::room(&cr); // where the rows end
+    let right = cr.right - sc(if modern { 6 } else { 8 }) - nav_bar::room(&cr); // where the rows end
     NAV.with_borrow(|n| {
         let here = selection::selected(n, cr.bottom);
         for (i, it, y) in pane_rows(n, cr.bottom, NAVSCROLL.get()) {
@@ -55,7 +55,7 @@ pub(crate) unsafe fn paint_nav(hwnd: HWND) {
             let inset = if it.glyph == FAVORITE_GLYPH { sc(12) } else { 0 }; // below "Favorites"
             // a drive shows its own coloured icon, as in Explorer; other rows theirs when that is switched on, else a glyph
             let own = DRIVES.with_borrow(|d| d.iter().find(|d| Path::new(&d.root) == it.path).map(drive_icon));
-            let depth = if modern && own.is_some() && !is_pin(i) { sc(8) } else { 0 };
+            let depth = if modern && own.is_some() && !is_pin(i) { sc(6) } else { 0 };
             let line = rc(r.left + inset + depth + if modern { sc(14) } else { 0 }, y, r.right, y + sc(spacing.nav_row));
             let icon = own.unwrap_or_else(|| if inset > 0 { -1 } else { nav_icons::icon(&it.path) });
             let (himl, iw, ih) = if icon >= 0 { *icons.get_or_insert_with(style::icon_metrics) } else { (0, 0, 0) };

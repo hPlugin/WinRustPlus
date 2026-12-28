@@ -212,9 +212,9 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 let st = c.try_borrow().ok()?;
                 let r = st.rows.get(i)?;
                 let fetch = (r.icon < 0 && !r.hdr).then(|| st.dir.clone());
-                Some((r.name.clone(), r.dir, r.shown_time(), r.size, r.icon, r.hdr, fetch))
+                Some((r.name.clone(), r.dir, r.shown_time(), r.size, r.icon, r.hdr, r.faded, fetch))
             });
-            let Some((name, is_dir, time, size, mut icon, hdr, fetch)) = row else { return CDRF_DODEFAULT as isize };
+            let Some((name, is_dir, time, size, mut icon, hdr, faded, fetch)) = row else { return CDRF_DODEFAULT as isize };
             if let Some(dir) = fetch {
                 icon = icon_soon(GetParent(list), &dir, i, &name, is_dir);
             }
@@ -258,7 +258,7 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
             let x = [r.left, r.left + cw[0], r.left + cw[0] + cw[1], r.left + cw[0] + cw[1] + cw[2]];
             let seen = |r: RECT| RectVisible(dc, &r) != 0; // a dragged divider repaints only what is right of it
             let icon_seen = icon >= 0 && seen(rc(0, r.top, x[0] + icon_x() + iw, r.bottom));
-            if icon_seen && clip == clipcue::CUT { draw_dimmed(himl, icon, dc, x[0] + icon_x(), (pill.top + pill.bottom - ih) / 2, iw, ih); } // a cut file waits half-faded, like in Explorer
+            if icon_seen && (clip == clipcue::CUT || (modern && faded)) { draw_dimmed(himl, icon, dc, x[0] + icon_x(), (pill.top + pill.bottom - ih) / 2, iw, ih); } // a cut file waits half-faded, like in Explorer
             else if icon_seen { ImageList_Draw(himl as _, icon, dc, x[0] + icon_x(), (pill.top + pill.bottom - ih) / 2, ILD_TRANSPARENT); }
             let (f_name, f_det) = list_fonts();
             SetBkMode(dc, TRANSPARENT as i32);
@@ -288,8 +288,9 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 }
             }
             if seen(rc(x[2], r.top, x[3], r.bottom)) {
-                let kind = if drives { drive_text(&name, 2) } else { type_text(&name, is_dir) };
-                text(dc, &kind, rc(x[2] + inset, pill.top, x[3] - sc(CELL_RIGHT), pill.bottom), dim, DT_LEFT | DT_PATH_ELLIPSIS);
+                let paint = |kind: &str| text(dc, kind, rc(x[2] + inset, pill.top, x[3] - sc(CELL_RIGHT), pill.bottom), dim, DT_LEFT | DT_PATH_ELLIPSIS);
+                if drives { paint(&drive_text(&name, 2)); }
+                else { crate::rowicons::kinds::draw_type(&name, is_dir, paint); }
             }
             if cw[3] > 0 && seen(size_cell(pill, cw[3])) {
                 let value = if drives { Some(drive_text(&name, 3)) } else if size != SIZE_UNKNOWN {

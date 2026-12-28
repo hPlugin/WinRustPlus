@@ -16,6 +16,13 @@ pub(super) unsafe fn highlight(dc: HDC, r: RECT, hover: f32, active: f32, presse
         let opacity = (0.055 * hover + 0.14 * active + 0.06 * pressed).min(0.23);
         let shade = mix(listbg(), pal().text, opacity);
         fill_rect_solid(dc, &r, shade);
+        if active > 0.9 {
+            let frame = mix(shade, pal().text, 0.31);
+            fill_rect_solid(dc, &rc(r.left, r.top, r.right, r.top + 1), frame);
+            fill_rect_solid(dc, &rc(r.left, r.bottom - 1, r.right, r.bottom), frame);
+            fill_rect_solid(dc, &rc(r.left, r.top, r.left + 1, r.bottom), frame);
+            fill_rect_solid(dc, &rc(r.right - 1, r.top, r.right, r.bottom), frame);
+        }
         return;
     }
     let base = mix(mix(pal().bg, pal().hover, hover), pal().active, active);

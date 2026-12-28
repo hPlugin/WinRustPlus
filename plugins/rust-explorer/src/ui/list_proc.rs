@@ -219,9 +219,9 @@ pub(crate) unsafe extern "system" fn list_sub(h: HWND, m: u32, wp: WPARAM, lp: L
                     SetBkMode(dc, TRANSPARENT as i32);
                     let all = if i == 0 { checks::all_box(r) } else { None };
                     if let Some(b) = all { checks::draw(dc, b, checks::all_marked(h)); }
-                    let inset = if modern && i == 0 { 26 } else if modern { 6 } else { CELL_LEFT };
+                    let inset = if modern && i == 0 { 29 } else if modern { 6 } else { CELL_LEFT };
                     let left = all.map_or(r.left + sc(inset), |b| b.right + sc(8));
-                    text(dc, &format!("{}{arrow}", wstr(buf.as_ptr())), rc(left, r.top, r.right - if i == 3 { size_inset() } else { sc(HEADER_RIGHT) }, r.bottom), if sorted { pal().text } else { pal().dim }, if i == 3 && !modern { DT_RIGHT } else { DT_LEFT });
+                    text(dc, &format!("{}{arrow}", wstr(buf.as_ptr())), rc(left, r.top, r.right - if i == 3 { size_inset() } else { sc(HEADER_RIGHT) }, r.bottom), if sorted && !modern { pal().text } else { pal().dim }, if i == 3 && !modern { DT_RIGHT } else { DT_LEFT });
                     if modern && sorted && r.right - r.left > sc(24) {
                         SelectObject(dc, kept_font(8, 400, winrust_common::style::icon_face()) as HFONT);
                         let glyph = if SORT_ASC.load(Relaxed) { "\u{E70E}" } else { "\u{E70D}" };

@@ -235,7 +235,7 @@ pub(super) unsafe fn changed(h: HWND, mut c: Changed) { unsafe {
 mod tests {
     use super::*;
 
-    fn row(name: &str, size: u64, thumb: i32) -> Row { Row { display_date: None, name: name.into(), dir: false, size, time: size, icon: -1, thumb, hdr: false, grp: -1 } }
+    fn row(name: &str, size: u64, thumb: i32) -> Row { Row { faded: false, display_date: None, name: name.into(), dir: false, size, time: size, icon: -1, thumb, hdr: false, grp: -1 } }
 
     #[test]
     fn a_file_written_in_place_changes_where_it_stands() {

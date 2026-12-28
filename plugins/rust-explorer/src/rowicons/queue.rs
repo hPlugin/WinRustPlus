@@ -18,7 +18,7 @@ pub(super) struct FoundRow {
 /// Worker result queued into `ICON_INBOX`.
 pub(super) enum Found {
     Row(FoundRow),
-    Type { epoch: u32, key: String, icon: i32 },
+    Type { epoch: u32, key: String, icon: i32, label: String },
 }
 
 pub(super) enum Ask {

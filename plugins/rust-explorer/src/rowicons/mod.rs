@@ -3,6 +3,7 @@
 //! drained in short UI slices with single-pass batch application (#3040).
 
 mod queue;
+pub(crate) mod kinds;
 
 use super::*;
 use queue::{Ask, Found, FoundRow, WorkQueue, clear_wake_posted, enqueue_found, finish_slice, pop_found};
@@ -128,9 +129,9 @@ fn ask(a: Ask) -> bool {
         loop {
             match WORK.next(|| wm::LISTING.current(), type_gen) {
                 Ask::Type { epoch, hwnd, key } => {
-                    let icon = general_icon(&format!("x{key}"), false);
+                    let (icon, label) = kinds::lookup(&key);
                     if epoch == type_gen() {
-                        enqueue_found(hwnd, WM_ICON, Found::Type { epoch, key, icon });
+                        enqueue_found(hwnd, WM_ICON, Found::Type { epoch, key, icon, label });
                     }
                 }
                 Ask::Row { era, epoch, hwnd, dir, i, name, is_dir } => {
@@ -163,6 +164,10 @@ fn apply_type_waiters(st: &mut State, key: &str, icon: i32, rows: Vec<usize>, ba
         if r.hdr || r.dir || suffix(&r.name) != key { continue; }
         let disk = needs_disk(&r.name, false);
         if !disk && r.icon < 0 { r.icon = icon; }
+        if crate::windows11() && !st.thumbs {
+            dirty.push(i);
+            continue;
+        }
         if icon == base || (thumbs_active && r.thumb >= 0) { continue; }
         let uses_type = (!disk && r.icon == icon) || (disk && r.icon < 0 && !before.contains_key(&r.name));
         if uses_type { dirty.push(i); }
@@ -181,15 +186,16 @@ pub(super) unsafe fn drain(h: HWND) {
     while processed < MAX_PER_SLICE && start.elapsed() < SLICE_BUDGET {
         let Some(found) = pop_found() else { break };
         match found {
-            Found::Type { epoch, key, icon } => {
+            Found::Type { epoch, key, icon, label } => {
                 if epoch != cur_gen { continue; }
+                let changed = kinds::remember(&key, label);
                 TYPE_ASKED.with_borrow_mut(|s| { s.remove(&key); });
                 BY_TYPE.with_borrow_mut(|m| { m.insert(key.clone(), icon); });
                 if let Some(waiters) = TYPE_WAITERS.with_borrow_mut(|m| m.remove(&key)) {
                     match waiters {
-                        TakenWaiters::All => if icon != base { full_repaint = true; },
+                        TakenWaiters::All => if changed || icon != base { full_repaint = true; },
                         TakenWaiters::Rows(rows) if dirty.len().saturating_add(rows.len()) > MAX_TRACKED_WAITERS * 2 || start.elapsed() >= SLICE_BUDGET => {
-                            if icon != base { full_repaint = true; }
+                            if changed || icon != base { full_repaint = true; }
                         }
                         TakenWaiters::Rows(rows) => {
                             ST.with_borrow_mut(|st| BEFORE.with_borrow(|b| apply_type_waiters(st, &key, icon, rows, base, b, &mut dirty)));
@@ -233,6 +239,7 @@ pub(super) unsafe fn drain(h: HWND) {
 pub(super) fn refresh_types() {
     TYPE_GEN.fetch_add(1, Relaxed);
     BY_TYPE.with_borrow_mut(HashMap::clear);
+    kinds::reset();
     TYPE_ASKED.with_borrow_mut(HashSet::clear);
     TYPE_WAITERS.with_borrow_mut(WaiterMap::clear);
     clear_inbox();
@@ -261,7 +268,7 @@ pub(super) fn forget_asked() {
 mod tests {
     use super::*;
 
-    fn row_named(name: &str, icon: i32) -> Row { Row { display_date: None, name: name.into(), dir: false, size: 0, time: 0, icon, thumb: -2, hdr: false, grp: -1 } }
+    fn row_named(name: &str, icon: i32) -> Row { Row { faded: false, display_date: None, name: name.into(), dir: false, size: 0, time: 0, icon, thumb: -2, hdr: false, grp: -1 } }
     fn found(dir: &str, i: usize, name: &str) -> FoundRow { FoundRow { era: 0, epoch: 0, dir: dir.into(), i, name: name.into(), is_dir: false, icon: 7 } }
 
     #[test]
@@ -396,9 +403,9 @@ mod tests {
             m.note(".pdf".into(), 0);
             m.note(".rs".into(), 1);
         });
-        queue::push_test_found(Found::Type { epoch, key: ".pdf".into(), icon: 41 });
-        queue::push_test_found(Found::Type { epoch, key: ".rs".into(), icon: 42 });
-        queue::push_test_found(Found::Type { epoch: epoch.wrapping_sub(1), key: ".stale".into(), icon: 99 });
+        queue::push_test_found(Found::Type { label: String::new(), epoch, key: ".pdf".into(), icon: 41 });
+        queue::push_test_found(Found::Type { label: String::new(), epoch, key: ".rs".into(), icon: 42 });
+        queue::push_test_found(Found::Type { label: String::new(), epoch: epoch.wrapping_sub(1), key: ".stale".into(), icon: 99 });
         queue::push_test_found(Found::Row(FoundRow { era, epoch, dir: dir.clone(), i: 2, name: "c.exe".into(), is_dir: false, icon: 55 }));
         queue::push_test_found(Found::Row(FoundRow { era: era.wrapping_sub(1), epoch, dir, i: 2, name: "c.exe".into(), is_dir: false, icon: 88 }));
         let t0 = Instant::now();
@@ -419,7 +426,7 @@ mod tests {
         refresh_types();
         let epoch = type_gen();
         TYPE_WAITERS.with_borrow_mut(|m| for i in 0..5_000 { m.note(".pdf".into(), i); });
-        queue::push_test_found(Found::Type { epoch, key: ".pdf".into(), icon: 42 });
+        queue::push_test_found(Found::Type { label: String::new(), epoch, key: ".pdf".into(), icon: 42 });
         let t0 = Instant::now();
         unsafe { drain(ptr::null_mut()); }
         assert!(t0.elapsed() < Duration::from_millis(20), "Waiters::All drain must be O(1)");
