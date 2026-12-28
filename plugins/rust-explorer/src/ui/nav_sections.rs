@@ -46,11 +46,19 @@ pub(crate) unsafe fn paint_heading(dc: HDC, it: &NavItem, i: usize, y: i32, righ
     if drop || hud { fill(dc, rc(sc(8), y, right, y + sc(compact::cur().nav_head)), pal().hover, sc(8)); }
     if i > 0 { fill(dc, rc(sc(16), y, right - sc(8), y + sc(1).max(1)), pal().line, 0); } // hairline above each section but the first
     let ink = if drop { pal().accent } else if hud { pal().text } else { pal().dim };
+    let chevron = if it.sec.is_some_and(section_folded) { "\u{E76C}" } else { "\u{E70D}" };
+    if crate::windows11() {
+        let end = y + sc(compact::cur().nav_head);
+        SelectObject(dc, kept_font(10, 400, winrust_common::style::icon_face()) as HFONT);
+        text(dc, chevron, rc(sc(8), y, sc(26), end), ink, DT_CENTER);
+        SelectObject(dc, f_head);
+        text(dc, &it.title, rc(sc(34), y, right - sc(6), end), if drop { ink } else { pal().text }, DT_LEFT);
+        return;
+    }
     SelectObject(dc, f_head);
     text(dc, &it.title.to_uppercase(), rc(sc(18), y + sc(6), right - sc(22), y + sc(compact::cur().nav_head)), ink, DT_LEFT);
     // a chevron at the right: a click on the heading folds or unfolds its section
     SelectObject(dc, f_glyph);
-    let chevron = if it.sec.is_some_and(section_folded) { "\u{E76C}" } else { "\u{E70D}" };
     text(dc, chevron, rc(right - sc(22), y + sc(6), right - sc(2), y + sc(compact::cur().nav_head)), ink, DT_CENTER);
 }
 

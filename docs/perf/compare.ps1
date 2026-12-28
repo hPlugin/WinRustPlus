@@ -13,6 +13,7 @@ try {
     $index = Get-Content "$src\index.rs" -Raw -Encoding utf8
     $index.Replace('mod snapshot;', 'mod snapshot; mod legacy;') | Set-Content index.rs -Encoding utf8
     Copy-Item "$src\index\snapshot.rs" index\snapshot.rs
+    Copy-Item "$src\index\scan.rs" index\scan.rs
     Copy-Item "$PSScriptRoot\compat.rs" compat.rs
     rustc --test --edition=2024 -O -A dead_code compat.rs -o compat.exe
     if ($LASTEXITCODE) { throw 'Compilation failed' }

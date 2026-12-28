@@ -1,8 +1,13 @@
 use super::*;
 
 mod commands;
+mod actions;
+pub(crate) use actions::{sort_menu, share_menu};
 mod fields;
+pub(crate) mod title;
+mod title_buttons;
 pub(super) use commands::paint_commands;
+pub(crate) use commands::selection_changed;
 pub(super) use fields::paint_fields;
 
 pub(super) fn active(width: i32) -> bool {
@@ -21,34 +26,47 @@ pub(super) fn surface() -> u32 {
 pub(super) fn arrange(width: i32, count: usize, active: usize, create: bool, drives: bool) -> Layout {
     let TabStrip { tabs, close, prev: tabs_prev, next: tabs_next, plus, first: tab_first, visible: tab_visible } =
         layout_tabs(width, count, active);
-    let nav = |x: i32| rc(sc(x), sc(47), sc(x + 32), sc(81));
-    let (back, fwd, up, reload) = (nav(10), nav(46), nav(82), nav(118));
+    let nav = |x: i32| rc(sc(x), sc(47), sc(x + 36), sc(81));
+    let wide = width >= sc(800);
+    let stride = if wide { 48 } else { 38 };
+    let (back, fwd, up, reload) = (nav(10), nav(10 + stride), nav(10 + stride * 2), nav(10 + stride * 3));
     let right = width - sc(12);
-    let search_width = (width / 4).clamp(sc(220), sc(340));
-    let search = rc(right - search_width, sc(47), right, sc(81));
-    let pill = rc(sc(158), sc(47), search.left - sc(8), sc(81));
-    let tool = |x, w| rc(x, sc(95), x + w, sc(127));
-    let more = tool(right - sc(36), sc(36));
-    let side_w = if width >= sc(904) { sc(162) } else { sc(36) };
-    let side = tool(more.left - sc(4) - side_w, side_w);
-    let view_w = if width >= sc(680) { sc(112) } else { sc(36) };
-    let view = tool(side.left - sc(8) - view_w, view_w);
+    let search_width = (width / 4).clamp(sc(204), sc(340));
+    let search = rc(right - search_width, sc(48), right, sc(80));
+    let pill = rc(reload.right + sc(12), search.top, search.left - sc(8), search.bottom);
+    let tool = |x, w| rc(x, sc(94), x + w, sc(130));
+    let side_w = if width >= sc(884) { sc(104) } else { sc(36) };
+    let side = tool(right - side_w, side_w);
+    let labeled = width >= sc(820);
+    let sort_w = if drives { 0 } else if labeled { sc(139) } else { sc(36) };
+    let view_w = if labeled { sc(134) } else { sc(36) };
     let new = if create {
-        tool(sc(12), (new_button_w() + sc(8)).min(sc(172)))
+        tool(sc(10), (new_button_w() + sc(8)).min(sc(155)))
     } else {
-        rc(0, 0, 0, 0)
+        RECT::default()
     };
-    let start = if create { new.right + sc(18) } else { sc(12) };
-    let cmds = if drives {
-        Vec::new()
-    } else {
-        (0..CMD_GLYPHS.len() as i32)
-            .map(|i| tool(start + sc(i * 40 + if i >= 5 { 12 } else { 0 }), sc(36)))
-            .take_while(|r| r.right <= view.left - sc(16))
-            .collect()
-    };
+    let start = if create { new.right + sc(18) } else { sc(10) };
+    let limit = side.left - sort_w - view_w - sc(72);
+    let room = limit - start;
+    let step = (room / 6).clamp(sc(33), sc(48));
+    let button = |i| tool(start + i * step, (step - sc(2)).min(sc(42)));
+    let mut cmds = Vec::with_capacity(5);
+    let mut share = RECT::default();
+    let mut end = start;
+    if !drives {
+        for i in [0, 1, 2, 3, 5] {
+            let r = button(i);
+            if r.right > limit { break; }
+            if i == 5 { share = button(4); }
+            cmds.push(r);
+            end = r.right + sc(15);
+        }
+    }
+    let sort = tool(end, sort_w);
+    let view = tool(sort.right + sc(4), view_w);
+    let more = tool(view.right + sc(10), sc(36));
     Layout { tabs, close, tabs_prev, tabs_next, tab_first, tab_visible, plus,
-        back, fwd, up, reload, new, pill, search, view, side, more, cmds }
+        back, fwd, up, reload, new, pill, search, view, side, more, sort, share, cmds }
 }
 
 pub(super) fn chip_width(width: i32, measured: i32) -> i32 {
@@ -56,14 +74,13 @@ pub(super) fn chip_width(width: i32, measured: i32) -> i32 {
 }
 
 pub(super) unsafe fn bands(dc: HDC, area: RECT) {
-    fill_rect_solid(dc, &rc(0, 0, area.right, sc(40)), mix(pal().bg, pal().text, 0.045));
     fill_rect_solid(dc, &rc(0, sc(88), area.right, sc(88) + 1), pal().line);
     fill_rect_solid(dc, &rc(0, sc(88) + 1, area.right, area.bottom), surface());
 }
 
 pub(super) unsafe fn tab(dc: HDC, t: RECT, selected: bool, hover: f32, dragged: Option<u32>) {
     let color = dragged.unwrap_or_else(|| {
-        if selected { pal().bg } else { mix(mix(pal().bg, pal().text, 0.045), pal().active, hover) }
+        if selected { pal().bg } else { mix(title::background(), pal().active, hover) }
     });
     fill(dc, t, color, sc(16));
     if selected {
@@ -75,6 +92,10 @@ pub(super) unsafe fn tab(dc: HDC, t: RECT, selected: bool, hover: f32, dragged: 
 
 pub(super) unsafe fn tab_glyph(dc: HDC, t: RECT, text_box: &mut RECT, glyph: HFONT) {
     if text_box.right - text_box.left < sc(48) { return; }
+    if title::folder_icon(dc, t) {
+        text_box.left = t.left + sc(34);
+        return;
+    }
     let old = SelectObject(dc, glyph);
     let amber = if winrust_common::style::style().light() {
         winrust_common::style::rgb(186, 114, 0)
@@ -98,10 +119,10 @@ mod tests {
                 for (create, drives) in [(true, false), (false, true)] {
                     let l = arrange(sc(width), 5, 1, create, drives);
                     assert!(l.pill.right - l.pill.left >= sc(140));
-                    assert!(l.search.right - l.search.left >= sc(220));
+                    assert!(l.search.right - l.search.left >= sc(204));
                     assert!(l.new.bottom <= sc(134));
                     let mut controls = vec![l.back, l.fwd, l.up, l.reload, l.pill, l.search,
-                                            l.new, l.view, l.side, l.more];
+                                            l.new, l.view, l.side, l.more, l.sort, l.share];
                     controls.extend(l.cmds.iter().copied());
                     for (i, a) in controls.iter().enumerate() {
                         assert!(a.left >= 0 && a.right <= sc(width));
@@ -113,6 +134,10 @@ mod tests {
                     assert_eq!(hit_at(&l.search), SEARCH);
                     assert_eq!(hit_at(&l.view), VIEW);
                     assert_eq!(hit_at(&l.side), SIDE);
+                    if !drives {
+                        assert_eq!(hit_at(&l.sort), SORT_FILES);
+                        if l.share.right > l.share.left { assert_eq!(hit_at(&l.share), SHARE_FILES); }
+                    }
                 }
             }
         }

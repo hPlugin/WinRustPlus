@@ -13,12 +13,19 @@ pub(crate) struct TabMetrics {
 
 impl TabMetrics {
     pub(crate) fn current() -> Self {
+        Self::scaled(crate::windows11())
+    }
+
+    fn scaled(modern: bool) -> Self {
         Self {
-            top: sc(if crate::windows11() { 5 } else { 8 }),
-            bottom: sc(if crate::windows11() { 40 } else { 36 }),
-            pad: sc(12), gap: sc(4), min_w: sc(44), max_w: sc(if crate::windows11() { 242 } else { 220 }),
-            close_w_min: sc(72), close_fit: sc(32), close_l: sc(26), close_r: sc(6), close_half_h: sc(10),
-            plus_w: sc(26), nav_w: sc(24), btn_inset_y: sc(2), reserve_w: sc(36),
+            top: sc(if modern { 9 } else { 8 }),
+            bottom: sc(if modern { 40 } else { 36 }),
+            pad: sc(if modern { 16 } else { 12 }), gap: sc(4), min_w: sc(44),
+            max_w: sc(if modern { 240 } else { 220 }),
+            close_w_min: sc(72), close_fit: sc(32),
+            close_l: sc(if modern { 30 } else { 26 }), close_r: sc(if modern { 10 } else { 6 }),
+            close_half_h: sc(10), plus_w: sc(if modern { 36 } else { 26 }),
+            nav_w: sc(24), btn_inset_y: sc(2), reserve_w: sc(36),
         }
     }
 }
@@ -74,6 +81,48 @@ fn strip_geometry(cw: i32, n: usize, m: TabMetrics) -> StripGeom {
     }
     let track_w = (pl - m.gap).max(0);
     StripGeom { prev: empty, next: empty, plus, track_l: 0, tw: track_w, visible: usize::from(track_w > 0), overflow: true }
+}
+
+/// Hit testing is on the mouse-move path. Use the same slot arithmetic as build_strip
+/// without allocating tab rectangles or changing the active scroll offset.
+fn controls_at(g: StripGeom, m: TabMetrics, p: POINT) -> bool {
+    if [g.prev, g.next, g.plus].iter().any(|r| inside(r, p.x, p.y)) { return true; }
+    if p.y < m.top || p.y >= m.bottom || p.x < g.track_l || g.tw <= 0 { return false; }
+    let x = p.x - g.track_l;
+    let stride = g.tw + m.gap;
+    (x / stride) < g.visible as i32 && x % stride < g.tw
+}
+
+pub(crate) fn over_controls(cw: i32, n: usize, p: POINT) -> bool {
+    let m = TabMetrics::current();
+    controls_at(strip_geometry(fluent::title::strip_width(cw), n, m), m, p)
+}
+
+#[cfg(test)]
+#[test]
+fn title_controls_follow_the_drawn_slots_including_overflow() {
+    for dpi in [96, 120, 144, 192, 240] {
+        set_dpi(dpi);
+        let m = TabMetrics::scaled(true);
+        for width in [328, 480, 560, 1024, 1920] {
+            let limit = fluent::title::reserved_width(sc(width));
+            for count in [0, 1, 3, 32, 90] {
+                let geom = strip_geometry(limit, count, m);
+                let active = count.saturating_sub(1);
+                let strip = build_strip(geom, count, active, count - geom.visible, m);
+                assert!(strip.plus.right <= limit);
+                assert!(strip.tabs.iter().all(|t| t.right <= limit));
+                if count > 0 { assert!(strip.tabs[active].right > strip.tabs[active].left); }
+                let buttons = [strip.prev, strip.next, strip.plus];
+                for x in 0..sc(width) {
+                    let p = POINT { x, y: sc(22) };
+                    let expected = strip.tabs.iter().chain(&buttons).any(|r| inside(r, p.x, p.y));
+                    assert_eq!(controls_at(geom, m, p), expected);
+                }
+            }
+        }
+    }
+    set_dpi(96);
 }
 
 fn close_rect(t: RECT, tw: i32, is_active: bool, m: TabMetrics) -> RECT {
@@ -178,15 +227,15 @@ impl TabScrollState {
 thread_local! { static TAB_SCROLL: RefCell<TabScrollState> = const { RefCell::new(TabScrollState::new()) }; }
 
 pub(crate) fn layout_tabs(cw: i32, n: usize, active: usize) -> TabStrip {
-    TAB_SCROLL.with_borrow_mut(|s| s.resolve(cw, n, active, sc(96), TabMetrics::current()))
+    TAB_SCROLL.with_borrow_mut(|s| s.resolve(fluent::title::strip_width(cw), n, active, sc(96), TabMetrics::current()))
 }
 
 pub(crate) fn scroll_tabs(delta: i32, cw: i32, n: usize, active: usize) -> bool {
-    TAB_SCROLL.with_borrow_mut(|s| s.scroll(delta, cw, n, active, sc(96), TabMetrics::current()))
+    TAB_SCROLL.with_borrow_mut(|s| s.scroll(delta, fluent::title::strip_width(cw), n, active, sc(96), TabMetrics::current()))
 }
 
 pub(crate) fn wheel_tabs(delta: i32, horizontal: bool, cw: i32, n: usize, active: usize) -> bool {
-    TAB_SCROLL.with_borrow_mut(|s| s.wheel(delta, horizontal, cw, n, active, sc(96), TabMetrics::current()))
+    TAB_SCROLL.with_borrow_mut(|s| s.wheel(delta, horizontal, fluent::title::strip_width(cw), n, active, sc(96), TabMetrics::current()))
 }
 
 /// Ensures the active tab is scrolled into view on the next paint.

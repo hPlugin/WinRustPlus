@@ -17,6 +17,9 @@ unsafe fn overflow(h: HWND, l: &Layout) -> i32 {
     let commands = !ST.with_borrow(|s| this_pc(&s.dir)) && l.cmds.len() < CMD_GLYPHS.len();
     if !commands && hidden.peek().is_none() { return MORE; }
     let m = CreatePopupMenu();
+    if l.sort.right > l.sort.left && l.share.right <= l.share.left {
+        menu::item(m, SHARE_FILES as usize, "\u{E72D}", tip_text(SHARE_FILES), false);
+    }
     for (key, _, glyph, _) in hidden {
         menu::item(m, key as usize, glyph, tip_text(key), key == SIDE && crate::details::enabled());
     }
@@ -41,6 +44,7 @@ pub unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> L
         layout(r.right, ST.with(|c| c.try_borrow().map_or(1, |s| s.tabs.len())))
     };
     match m {
+        WM_NCHITTEST if fluent::title::pass_to_frame(h, lp) => return HTTRANSPARENT as LRESULT,
         WM_PAINT => paint_chrome(h),
         WM_ERASEBKGND => return 1,
         WM_SIZE => { hide_tip(h); place_edit(h); InvalidateRect(h, ptr::null(), 0); } // the pill and the tabs re-flow: repaint it all
@@ -136,9 +140,15 @@ pub unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> L
                 TABDRAG.set(Some(TabDrag { from, x0: x, y0: y, x, moved: false, slot: from, outside: false, target: ptr::null_mut() }));
                 SetCapture(h);
             }
+            if k == CLOSE && l.tabs.len() == 1 && crate::windows11() {
+                PostMessageW(GetParent(h), WM_CLOSE, 0, 0);
+                return 0;
+            }
             let k = if k == MORE { overflow(GetParent(h), &l) } else { k };
             if k == 0 { return 0; } // dismissed the overflow menu
             let (act, idx) = match k {
+                SORT_FILES => (30, 0),
+                SHARE_FILES => (31, 0),
                 k if (CMD..CMD_END).contains(&k) => (k as usize - CMD as usize + 10, 0), NEW => (24, 0), BACK => (4, 0), FWD => (5, 0), UP => (6, 0), RELOAD => (7, 0), SEARCH => (9, 0), VIEW => (8, 0), MORE => (23, 0), SCOPE => (25, 0), SIDE => (26, 0), PLUS => (3, 0),
                 k if (CLOSE..CRUMB).contains(&k) => (2, (k - CLOSE) as isize),
                 k if (TAB..CLOSE).contains(&k) => (if m == WM_MBUTTONDOWN { 2 } else { 1 }, (k - TAB) as isize), // middle click on a tab closes it

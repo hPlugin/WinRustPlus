@@ -13,7 +13,7 @@ pub unsafe fn over_list_area(list: HWND, lp: LPARAM) -> bool {
     if list.is_null() { return false; }
     let mut r: RECT = std::mem::zeroed();
     if GetWindowRect(list, &mut r) == 0 { return false; }
-    let margin = if desk() { 0 } else { sc(LIST_MARGIN) };
+    let margin = if desk() { 0 } else { list_margin() };
     in_list_area(r, lp as i16 as i32, ((lp >> 16) & 0xFFFF) as i16 as i32, margin)
 }
 
@@ -136,7 +136,7 @@ pub(crate) unsafe fn invalidate_marquee(h: HWND, r: RECT) {
             MapWindowPoints(h, parent, &mut o, 1);
             let mut m = r;
             MapWindowPoints(h, parent, &mut m as *mut RECT as *mut POINT, 2);
-            let strip = rc(o.x - sc(LIST_MARGIN), m.top, o.x, m.bottom);
+            let strip = rc(o.x - list_margin(), m.top, o.x, m.bottom);
             let inter = rc(m.left.max(strip.left), m.top.max(strip.top), m.right.min(strip.right), m.bottom.min(strip.bottom));
             if inter.right > inter.left && inter.bottom > inter.top {
                 let ir = RECT { left: inter.left - 2, top: inter.top - 2, right: inter.right + 2, bottom: inter.bottom + 2 };

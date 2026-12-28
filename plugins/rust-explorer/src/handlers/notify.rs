@@ -16,7 +16,16 @@ pub(crate) unsafe fn on_notify(h: HWND, lp: LPARAM) -> LRESULT {
                     if hdr { return 1; }
                 }
             }
-            LVN_ITEMCHANGED | LVN_ODSTATECHANGED => { ui::trim_pending_shift(nm.hwndFrom); ui::status_dirty(h); details::refresh(); if desk() { desk_alpha::request_render(list); } }
+            LVN_ITEMCHANGED | LVN_ODSTATECHANGED => {
+                ui::trim_pending_shift(nm.hwndFrom);
+                ui::status_dirty(h);
+                details::refresh();
+                if desk() {
+                    desk_alpha::request_render(list);
+                } else if crate::windows11() && nm.hwndFrom == list {
+                    ui::fluent::selection_changed(list);
+                }
+            }
             LVN_GETDISPINFOW if nm.hwndFrom == list => {
                 let it = &mut (*(lp as *mut NMLVDISPINFOW)).item;
                 // a request that arrives while ST is borrowed is skipped; icon extraction runs outside the borrow (#722)

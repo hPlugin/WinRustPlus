@@ -196,7 +196,7 @@ pub unsafe fn begin_rename(list: HWND, edit: HWND, item: usize, is_dir: bool, na
     let himl = SendMessageW(list, LVM_GETIMAGELIST, LVSIL_SMALL as usize, 0);
     let (mut iw, mut ih) = (0, 0);
     ImageList_GetIconSize(himl as _, &mut iw, &mut ih);
-    let left = r.left + icon_x() + iw + sc(12);
+    let left = r.left + icon_x() + iw + name_gap();
     let right = (r.left + cw0 - sc(12)).max(left + sc(48));
     let eh = sc(20).min((r.bottom - r.top - sc(8)).max(sc(16)));
     let top = (r.top + r.bottom - eh) / 2;
@@ -228,7 +228,12 @@ pub unsafe fn end_rename(list: HWND) {
     if prev >= 0 { redraw_row(list, prev); }
 }
 
+pub(crate) fn name_gap() -> i32 { sc(if crate::windows11() { 4 } else { 12 }) }
+
 pub(crate) fn list_fonts() -> (isize, isize) {
-    if FONTS.get().0 == 0 { FONTS.set((font(14, 400, ui_face()), font(13, 400, ui_face()))); }
+    if FONTS.get().0 == 0 {
+        let (size, face) = if crate::windows11() { (13, "Segoe UI") } else { (14, ui_face()) };
+        FONTS.set((font(size, 400, face), font(13, 400, face)));
+    }
     FONTS.get()
 }

@@ -8,6 +8,8 @@ use windows_sys::Win32::{UI::Input::KeyboardAndMouse::{TRACKMOUSEEVENT, TME_LEAV
 use winrust_common::backbuf::BackBuffer;
 use crate::wm::WM_UI;
 
+mod style;
+
 pub(crate) unsafe fn paint_nav(hwnd: HWND) {
     nav_scroll(hwnd, 0); // the window grew or a drive left: back inside the list
     let mut ps: PAINTSTRUCT = std::mem::zeroed();
@@ -18,12 +20,11 @@ pub(crate) unsafe fn paint_nav(hwnd: HWND) {
     let dc = FRAME.with(|f| f.get(wdc, cr.right, cr.bottom));
     if dc.is_null() { EndPaint(hwnd, &ps); return; }
     BUSY.set(false);
-    let bg = CreateSolidBrush(pal().bg);
-    FillRect(dc, &cr, bg);
-    DeleteObject(bg);
-    winrust_common::style::backdrop(dc, cr, sc(100) as f32 / 100.0);
+    let modern = crate::windows11();
+    style::background(dc, cr);
     SetBkMode(dc, TRANSPARENT as i32);
-    let (f_txt, f_head, f_glyph, f_small) = (kept_font(if crate::windows11() { 14 } else { 13 }, 400, ui_face()) as HFONT, kept_font(12, 600, ui_face()) as HFONT, kept_font(16, 400, winrust_common::style::icon_face()) as HFONT, kept_font(11, 400, ui_face()) as HFONT);
+    let (f_txt, f_head, f_glyph, f_small) = style::fonts();
+    let mut icons = None;
     let f_pin = kept_font(11, 400, winrust_common::style::icon_face()) as HFONT;
     let of = SelectObject(dc, f_txt);
     // where we are = the deepest item that contains the current folder
@@ -46,21 +47,18 @@ pub(crate) unsafe fn paint_nav(hwnd: HWND) {
                 continue;
             }
             let hgt = nav_h(it);
-            let r = rc(sc(8), y, right, y + hgt);
+            let r = rc(sc(if modern { 3 } else { 8 }), y, right, y + hgt);
             let (th, ta) = (hv(5000 + i as i32, hot == i as i32), hv(6000 + i as i32, here == Some(i)));
             let p = press_t(5000 + i as i32);
-            if th.max(ta) > 0.01 || p > 0.0 { fill(dc, r, mix(mix(mix(pal().bg, pal().hover, th), pal().active, ta), pal().accent, 0.3 * p), sc(10)); }
-            if ta > 0.01 { fill(dc, rc(r.left, y + sc(10), r.left + sc(3), y + hgt - sc(10)), mix(pal().active, pal().accent, ta), sc(3)); }
+            style::highlight(dc, r, th, ta, p);
             let label = labels::color(&it.path);
             let inset = if it.glyph == FAVORITE_GLYPH { sc(12) } else { 0 }; // below "Favorites"
-            let line = rc(r.left + inset, y, r.right, y + sc(spacing.nav_row)); // the title line (a drive has its usage bar below it)
+            let line = rc(r.left + inset + if modern { sc(14) } else { 0 }, y, r.right, y + sc(spacing.nav_row)); // the title line (a drive has its usage bar below it)
             // a drive shows its own coloured icon, as in Explorer; other rows theirs when that is switched on, else a glyph
             let own = DRIVES.with_borrow(|d| d.iter().find(|d| Path::new(&d.root) == it.path).map(drive_icon));
             let icon = own.unwrap_or_else(|| if inset > 0 { -1 } else { nav_icons::icon(&it.path) });
-            let himl = if icon >= 0 { small_icons() } else { 0 };
+            let (himl, iw, ih) = if icon >= 0 { *icons.get_or_insert_with(style::icon_metrics) } else { (0, 0, 0) };
             if himl != 0 {
-                let (mut iw, mut ih) = (0, 0);
-                ImageList_GetIconSize(himl as _, &mut iw, &mut ih);
                 ImageList_Draw(himl as _, icon, dc, line.left + sc(25) - iw / 2, (line.top + line.bottom - ih) / 2, ILD_TRANSPARENT);
             } else {
                 SelectObject(dc, f_glyph);
@@ -77,9 +75,9 @@ pub(crate) unsafe fn paint_nav(hwnd: HWND) {
                 end -= sc(18);
             }
             if let Some(c) = label.filter(|_| inset == 0) { spot(dc, end - sc(8), (line.top + line.bottom) / 2, c); end -= sc(18); }
-            text(dc, &it.title, rc(line.left + sc(48), line.top, end, line.bottom), mix(pal().dim, pal().text, if crate::windows11() { 0.78 + 0.22 * ta.max(th) } else { ta.max(th) }), DT_LEFT);
+            text(dc, &it.title, rc(line.left + sc(if modern { 37 } else { 48 }), line.top, end, line.bottom), if modern { pal().text } else { mix(pal().dim, pal().text, ta.max(th)) }, DT_LEFT);
             if let Some(drive) = it.cap {
-                let bar = rc(r.left + sc(48), y + sc(spacing.nav_bar), r.right - sc(14), y + sc(spacing.nav_bar + 4));
+                let bar = rc(line.left + sc(if modern { 37 } else { 48 }), y + sc(spacing.nav_bar), r.right - sc(14), y + sc(spacing.nav_bar + 4));
                 usage_bar(dc, bar, pal().bg, drive);
                 SelectObject(dc, f_small);
                 text(dc, &free_text(drive), rc(bar.left, bar.bottom + sc(1), r.right - sc(8), y + hgt - sc(2)), pal().dim, DT_LEFT);

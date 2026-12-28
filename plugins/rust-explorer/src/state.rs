@@ -114,12 +114,48 @@ pub(crate) fn toggle_show_hidden_at(flag: &AtomicBool, path: &Path) -> bool {
 }
 
 pub(crate) fn load_show_hidden() {
-    load_show_hidden_from(&SHOW_HIDDEN, &show_hidden_marker());
+    let marker = show_hidden_marker();
+    if crate::windows11() {
+        let local = fs::read_to_string(marker.with_file_name("windows11-show-hidden")).ok();
+        let show = hidden_preference(local.as_deref(), marker.exists(), || {
+            let path = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
+            winrust_common::reg::get_dword(path, "Hidden")
+        });
+        SHOW_HIDDEN.store(show, Relaxed);
+    } else {
+        load_show_hidden_from(&SHOW_HIDDEN, &marker);
+    }
     load_show_hidden_from(&SHOW_SYSTEM, &show_system_marker());
 }
 
 pub(crate) fn toggle_show_hidden() {
-    toggle_show_hidden_at(&SHOW_HIDDEN, &show_hidden_marker());
+    if crate::windows11() {
+        let on = !SHOW_HIDDEN.fetch_xor(true, Relaxed);
+        let path = show_hidden_marker().with_file_name("windows11-show-hidden");
+        if let Some(dir) = path.parent() { let _ = fs::create_dir_all(dir); }
+        let _ = fs::write(path, if on { "1" } else { "0" });
+    } else {
+        toggle_show_hidden_at(&SHOW_HIDDEN, &show_hidden_marker());
+    }
+}
+
+fn hidden_preference(local: Option<&str>, existing: bool, windows: impl FnOnce() -> Option<u32>) -> bool {
+    match local {
+        Some("0") => false,
+        Some("1") => true,
+        _ => existing || windows() == Some(1),
+    }
+}
+
+#[test]
+fn explicit_hidden_choice_precedes_the_windows_default() {
+    assert!(!hidden_preference(Some("0"), true, || panic!()));
+    assert!(hidden_preference(Some("1"), false, || panic!()));
+    assert!(hidden_preference(None, true, || panic!()));
+    assert!(hidden_preference(None, false, || Some(1)));
+    assert!(!hidden_preference(None, false, || Some(2)));
+    assert!(!hidden_preference(None, false, || None));
+    assert!(concealed(6, true, false));
 }
 
 /// Among the hidden files also Windows' own protected ones (pagefile.sys, $RECYCLE.BIN, #2580).

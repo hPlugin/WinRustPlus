@@ -112,6 +112,10 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
     SetBkMode(dc, TRANSPARENT as i32);
     let l = layout(cr.right, labels.len());
     let modern = fluent::active(cr.right);
+    let modern_tabs = crate::windows11();
+    if modern_tabs {
+        fill_rect_solid(dc, &rc(0, 0, cr.right, sc(40)), fluent::title::background());
+    }
     if modern { fluent::bands(dc, cr); }
     let hot = HOT.get();
     let (f_txt, f_glyph, f_small, f_chip) = (kept_font(13, 400, ui_face()) as HFONT, kept_font(16, 400, winrust_common::style::icon_face()) as HFONT, kept_font(12, 400, winrust_common::style::icon_face()) as HFONT, kept_font(12, 400, ui_face()) as HFONT);
@@ -128,23 +132,24 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
         let (picked, pulled) = drag.map_or((false, false), |d| (d.from == i, d.from == i && d.outside && (l.tabs.len() > 1 || !d.target.is_null())));
         // the dragged tab is dimmed in its old place (or lit while it is being pulled out into a new window)
         let drag_bg = if pulled { Some(mix(base, pal().accent, 0.45)) } else if picked { Some(mix(base, pal().bg, 0.55)) } else { None };
-        if modern {
+        if modern_tabs {
             fluent::tab(dc, *t, on, th, drag_bg);
         } else {
             fill(dc, *t, drag_bg.unwrap_or(base), sc(8));
         }
-        if !modern && ta > 0.01 {
+        if !modern_tabs && ta > 0.01 {
             let half = sc(12).min((t.right - t.left) / 2);
             let cx = (t.left + t.right) / 2;
             fill(dc, rc(cx - half, t.bottom - sc(3), cx + half, t.bottom), mix(pal().active, pal().accent, ta), sc(3));
         }
-        SelectObject(dc, f_txt);
-        let close = if labels.len() > 1 { l.close[i] } else { rc(0, 0, 0, 0) };
+        let caption = if modern_tabs && on { kept_font(13, 600, ui_face()) as HFONT } else { f_txt };
+        SelectObject(dc, caption);
+        let close = if modern_tabs || labels.len() > 1 { l.close[i] } else { RECT::default() };
         let (mut text_r, has_spot) = tab_caption(*t, close, colors[i].is_some());
-        if modern && !has_spot { fluent::tab_glyph(dc, *t, &mut text_r, f_glyph); }
+        if modern_tabs && !has_spot { fluent::tab_glyph(dc, *t, &mut text_r, f_glyph); }
         if has_spot { if let Some(c) = colors[i] { spot(dc, t.left + sc(16), (t.top + t.bottom) / 2, c); } }
         if text_r.right > text_r.left { text(dc, &labels[i], text_r, mix(pal().dim, pal().text, ta.max(th)), DT_LEFT); }
-        if labels.len() > 1 && l.close[i].right > 0 && (modern || on || th > 0.05) {
+        if close.right > 0 && (modern_tabs || on || th > 0.05) {
             let c = l.close[i];
             glow(dc, CLOSE + i as i32, c, mix(pal().bg, pal().active, ta), pal().hover, sc(6), hot == CLOSE + i as i32);
             SelectObject(dc, f_small);
@@ -160,8 +165,9 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
     }
     if let Some(d) = local {
         if let (Some(from_t), Some(from_label)) = (l.tabs.get(d.from), labels.get(d.from)) {
-            let gw = (from_t.right - from_t.left).clamp(sc(76), sc(180));
-            let gl = (d.x - gw / 2).clamp(sc(8), (cr.right - sc(8) - gw).max(sc(8)));
+            let end = fluent::title::strip_width(cr.right);
+            let gw = (from_t.right - from_t.left).clamp(sc(76), sc(180)).min((end - sc(16)).max(0));
+            let gl = (d.x - gw / 2).clamp(sc(8), (end - sc(8) - gw).max(sc(8)));
             let g = rc(gl, sc(11), gl + gw, sc(33));
             fill(dc, g, pal().accent, sc(8));
             fill(dc, rc(g.left + 1, g.top + 1, g.right - 1, g.bottom - 1), mix(pal().active, pal().accent, 0.10), sc(7));
@@ -282,6 +288,7 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
     }
 
     fill(dc, rc(0, cr.bottom - 1, cr.right, cr.bottom), pal().line, 0); // hairline under the chrome
+    if modern_tabs { fluent::title::paint(dc, hwnd, cr.right); }
     FRAME.with(|f| f.show(wdc, &cr));
     SelectObject(dc, of);
     if BUSY.get() { winrust_common::frames::next(hwnd, 4); } else { KillTimer(hwnd, 4); }

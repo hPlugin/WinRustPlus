@@ -7,7 +7,7 @@ use std::{cell::{Cell, RefCell}, collections::HashMap, path::Path};
 use windows_sys::Win32::{Graphics::Gdi::*, System::SystemInformation::GetTickCount64};
 
 mod frame;
-mod fluent;
+pub(crate) mod fluent;
 mod thumb_rename;
 mod list_draw;
 mod overlays;
@@ -108,6 +108,8 @@ pub(crate) const SIDE: i32 = 16; // the details pane on / off
 pub(crate) const TABS_PREV: i32 = 17; // scroll overflowing tabs left
 pub(crate) const TABS_NEXT: i32 = 18; // scroll overflowing tabs right
 pub(crate) const SCOPE: i32 = 20; // search scope chip inside the address pill
+pub(crate) const SORT_FILES: i32 = 21;
+pub(crate) const SHARE_FILES: i32 = 22;
 pub(crate) const CMD: i32 = 30; // + 0..7: cut, copy, paste, rename, delete (Windows 11 command buttons), PowerShell, PowerShell as administrator
 pub(crate) const CMD_GLYPHS: [&str; 7] = ["\u{E8C6}", "\u{E8C8}", "\u{E77F}", "\u{E8AC}", "\u{E74D}", "\u{E756}", "\u{E7EF}"];
 pub(crate) const CMD_END: i32 = CMD + CMD_GLYPHS.len() as i32;
@@ -227,7 +229,7 @@ pub fn set_dpi(dpi: u32) {
 
 pub fn sc(v: i32) -> i32 { (v as f32 * SCALE.get()).round() as i32 }
 /// The gap between the navigation pane and the file list, in pixels.
-pub(crate) fn list_margin() -> i32 { sc(LIST_MARGIN) }
+pub(crate) fn list_margin() -> i32 { sc(if crate::windows11() { 4 } else { LIST_MARGIN }) }
 /// The window's DPI scale factor (1.0 at 96 DPI).
 pub(crate) fn scale() -> f32 { SCALE.get() }
 

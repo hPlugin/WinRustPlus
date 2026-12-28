@@ -70,6 +70,8 @@ fn respects_response_limit() {
     assert_eq!(all.lines().count(), NAMED_MAX + 1);
     idx.insert(20000, 5, "extra.rs");
     assert!(list_named(&idx, 'C', "C:/", ".rs", &[]).is_empty());
+    let wide = sample(6 * NAMED_MAX as u64);
+    assert!(list_named(&wide, 'C', "C:/", ".rs", &[]).is_empty());
 }
 
 #[test]

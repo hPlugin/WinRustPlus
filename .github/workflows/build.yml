@@ -93,3 +93,6 @@ jobs:
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-wintools-links.ps1
       - name: Clippy and tests
         run: powershell -ExecutionPolicy Bypass -File scripts\check.ps1
+      - name: Compare ranked search on synthetic filenames
+        if: matrix.os == 'windows-latest' && github.event_name != 'pull_request'
+        run: cargo test --manifest-path plugins/rust-search/Cargo.toml --release --locked --bin rs compare_ranked_search -- --ignored --nocapture

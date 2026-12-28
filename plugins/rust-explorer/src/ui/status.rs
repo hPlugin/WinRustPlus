@@ -9,7 +9,7 @@ pub(crate) unsafe fn margin_dirty(list: HWND) {
     let mut r: RECT = std::mem::zeroed();
     if parent.is_null() || GetClientRect(list, &mut r) == 0 { return; }
     MapWindowPoints(list, parent, &mut r as *mut RECT as *mut POINT, 2);
-    InvalidateRect(parent, &rc(r.left - sc(LIST_MARGIN), r.top, r.left, r.bottom), 0);
+    InvalidateRect(parent, &rc(r.left - list_margin(), r.top, r.left, r.bottom), 0);
 }
 
 /// Item / selection counts and the sort order, along the bottom edge.
@@ -34,13 +34,13 @@ pub unsafe fn paint_status(h: HWND) {
             nw = p.x.max(0);
         }
     }
-    if bottom > top {
-        let right = nw + sc(LIST_MARGIN);
+    if bottom > top && ps.rcPaint.top < bottom {
+        let right = nw + list_margin();
         fill(dc, rc(nw, top, right, bottom), listbg(), 0);
         let list = ST.with(|c| c.try_borrow().ok().map_or(ptr::null_mut(), |s| s.list));
         let hdr: HWND = if list.is_null() { ptr::null_mut() } else { SendMessageW(list, LVM_GETHEADER, 0, 0) as HWND };
         let mut hr: RECT = std::mem::zeroed();
-        if !hdr.is_null() && IsWindowVisible(hdr) != 0 && GetClientRect(hdr, &mut hr) != 0 && hr.bottom > 0 {
+        if !crate::windows11() && !hdr.is_null() && IsWindowVisible(hdr) != 0 && GetClientRect(hdr, &mut hr) != 0 && hr.bottom > 0 {
             let hg = rc(nw, top, right, (top + hr.bottom).min(bottom));
             fill(dc, hg, pal().bg, 0);
             winrust_common::style::backdrop(dc, hg, sc(100) as f32 / 100.0);
@@ -55,13 +55,25 @@ pub unsafe fn paint_status(h: HWND) {
     }
 
     let strip = rc(0, cr.bottom - sc(STATUS_H), cr.right, cr.bottom);
-    let bg = CreateSolidBrush(pal().bg);
-    FillRect(dc, &strip, bg);
-    DeleteObject(bg);
-    winrust_common::style::backdrop(dc, strip, sc(100) as f32 / 100.0);
-    fill(dc, rc(0, strip.top, cr.right, strip.top + 1), pal().line, 0); // hairline above the status line
+    if ps.rcPaint.bottom <= strip.top {
+        EndPaint(h, &ps);
+        return;
+    }
+    let modern = crate::windows11();
+    if modern {
+        fill_rect_solid(dc, &strip, listbg());
+    } else {
+        fill_rect_solid(dc, &strip, pal().bg);
+        winrust_common::style::backdrop(dc, strip, sc(100) as f32 / 100.0);
+        fill(dc, rc(0, strip.top, cr.right, strip.top + 1), pal().line, 0);
+    }
+    let progress = crate::jobs::status_text();
     let snap = ST.with(|c| {
         c.try_borrow().ok().map(|s| {
+            let drives = this_pc(&s.dir) && !searching();
+            if progress.is_some() { return (0, 0, 0, drives); }
+            let total = item_count(&s.rows, &s.hidden);
+            if SendMessageW(s.list, LVM_GETSELECTEDCOUNT, 0, 0) == 0 { return (total, 0, 0, drives); }
             // selected count and the total size of the selected files
             let (mut n, mut bytes, mut i) = (0usize, 0u64, -1isize);
             loop {
@@ -69,20 +81,26 @@ pub unsafe fn paint_status(h: HWND) {
                 let Some(r) = usize::try_from(i).ok().and_then(|i| s.rows.get(i)) else { break };
                 if r.hdr { continue; }
                 n += 1;
-                if r.size != SIZE_UNKNOWN { bytes += r.size; } // folders count once their size is known
+                if r.size != SIZE_UNKNOWN { bytes = bytes.saturating_add(r.size); } // folders count once their size is known
             }
-            let total = s.rows.iter().filter(|r| !r.hdr).count() + s.hidden.iter().map(Vec::len).sum::<usize>();
-            (total, n, bytes, this_pc(&s.dir) && !searching())
+            (total, n, bytes, drives)
         })
     });
     if let Some((n, sel, bytes, drives)) = snap {
         let selected = |s: usize| tf!("выбрано: {}", "{} selected", ar: "تم تحديد {}", ja: "{} 個選択", pt: "{} selecionado(s)", zh: "已选择 {} 项", es: "{} seleccionados", de: "{} ausgewählt", fr: "{} élément(s) sélectionné(s)", tr: "{} seçili", tw: "已選取 {} 個項目", uk: "вибрано: {}", pl: "zaznaczono: {}", s);
-        let left = match (sel, bytes) {
-            (0, _) => items_text(n),
-            (s, 0) => format!("{}  \u{00B7}  {}", items_text(n), selected(s)),
-            (s, b) => format!("{}  \u{00B7}  {}  \u{00B7}  {}", items_text(n), selected(s), size_text(b)),
-        };
-        let left = crate::jobs::status_text().unwrap_or(left); // a copy, packing or unpacking in progress
+        let left = progress.unwrap_or_else(|| {
+            let total = if modern && matches!(winrust_common::lang!(), winrust_common::Lang::Ru) {
+                format!("Элементов: {n}")
+            } else {
+                items_text(n)
+            };
+            let sep = if modern { "   │   " } else { "  \u{00B7}  " };
+            match (sel, bytes) {
+                (0, _) => total,
+                (s, 0) => format!("{total}{sep}{}", selected(s)),
+                (s, b) => format!("{total}{sep}{}{sep}{}", selected(s), size_text(b)),
+            }
+        });
         let by = [
             t!("Имя", "Name", ar: "الاسم", ja: "名前", pt: "Nome", zh: "名称", es: "Nombre", fr: "Nom", tr: "Ad", tw: "名稱", ko: "이름", uk: "Ім'я", de: "Name", pl: "Nazwa"),
             t!("Дата", "Date", ar: "التاريخ", ja: "日付", pt: "Data", zh: "日期", es: "Fecha", de: "Datum", tr: "Tarih", tw: "日期", ko: "날짜", uk: "Дата", pl: "Data"),
@@ -90,18 +108,36 @@ pub unsafe fn paint_status(h: HWND) {
             t!("Размер", "Size", ar: "الحجم", ja: "サイズ", pt: "Tamanho", zh: "大小", es: "Tamaño", de: "Größe", fr: "Taille", tr: "Boyut", tw: "大小", ko: "크기", uk: "Розмір", pl: "Rozmiar"),
         ][SORT_COL.load(Relaxed).min(3)];
         let right = format!("{by} {}", if SORT_ASC.load(Relaxed) { "\u{2191}" } else { "\u{2193}" });
-        let f = font(12, 400, ui_face()) as HFONT;
+        let f = kept_font(12, 400, if modern { "Segoe UI" } else { ui_face() }) as HFONT;
         let of = SelectObject(dc, f);
         SetBkMode(dc, TRANSPARENT as i32);
-        text(dc, &left, rc(strip.left + sc(14), strip.top, strip.right / 2, strip.bottom), pal().dim, DT_LEFT);
+        let edge = strip.right - sc(14);
+        let right_start = if drives { edge } else { (edge - label_width(dc, &right) - sc(14)).max(edge / 2) };
+        let ink = if modern { mix(pal().dim, pal().text, 0.6) } else { pal().dim };
+        text(dc, &left, rc(strip.left + sc(14), strip.top, right_start, strip.bottom), ink, DT_LEFT);
         if !drives {
-            text(dc, &right, rc(strip.right / 2, strip.top, strip.right - sc(14), strip.bottom), pal().dim, DT_RIGHT);
+            text(dc, &right, rc(right_start, strip.top, edge, strip.bottom), pal().dim, DT_RIGHT);
         }
         SelectObject(dc, of);
-        DeleteObject(f);
     }
     BitBlt(wdc, 0, strip.top, cr.right, sc(STATUS_H), dc, 0, strip.top, SRCCOPY);
     EndPaint(h, &ps);
+}
+
+// insert_headers allocates a bucket per group even when all groups are expanded.
+// The common ungrouped case needs no walk over the folder on every selection change.
+fn item_count(rows: &[Row], hidden: &[Vec<Row>]) -> usize {
+    if hidden.is_empty() { return rows.len(); }
+    rows.iter().filter(|r| !r.hdr).count() + hidden.iter().map(Vec::len).sum::<usize>()
+}
+
+#[test]
+fn totals_exclude_headings_but_include_collapsed_items() {
+    let file = || crate::row("item".into(), None);
+    assert_eq!(item_count(&[file(), file()], &[]), 2);
+    let mut heading = file();
+    heading.hdr = true;
+    assert_eq!(item_count(&[heading, file()], &[vec![], vec![file(), file()]]), 3);
 }
 
 pub unsafe fn status_dirty(h: HWND) {

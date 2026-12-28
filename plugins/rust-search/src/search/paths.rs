@@ -66,28 +66,60 @@ fn below(parts: &[&str], folder: &[&str]) -> bool {
 pub(crate) fn list_named(idx: &Index, drive: char, folder: &str, text: &str, rules: &[Exclude]) -> String {
     let folder = folder.replace('/', "\\").to_lowercase();
     let within: Vec<&str> = folder.split('\\').skip(1).filter(|c| !c.is_empty()).collect();
-    let recs = idx.par_filter_map(|rec, name| {
-        if !contains_ci(name, text) {
-            return None;
-        }
-        with_path(idx, rec, |parts| {
-            (below(parts, &within) && !rules.iter().any(|r| r.hides(drive, parts))).then_some(rec)
-        })
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    // Only completed batches contribute to this lower bound. If it exceeds the protocol cap,
+    // every worker may stop without risking a false negative at exactly NAMED_MAX matches.
+    const BATCH: usize = 128;
+    let completed = AtomicUsize::new(0);
+    let chunks = idx.par_fold_until(|out: &mut Vec<u32>, rec, name| {
+        if !contains_ci(name, text) { return false; }
+        let accept = with_path(idx, rec, |parts| {
+            below(parts, &within) && !rules.iter().any(|r| r.hides(drive, parts))
+        });
+        if !accept { return false; }
+        out.push(rec);
+        out.len().is_multiple_of(BATCH)
+            && completed.fetch_add(BATCH, Ordering::Relaxed) + BATCH > NAMED_MAX
     });
-    if recs.len() > NAMED_MAX {
-        return String::new();
-    }
-    // par_filter_map already returns slot order, including hard links.
-    let mut out = String::with_capacity(16 + recs.len() * 64);
+    let count = chunks.iter().map(Vec::len).sum::<usize>();
+    if count > NAMED_MAX { return String::new(); }
+    let mut out = String::with_capacity(16 + count * 64);
     let marker = if idx.complete() { NAMED_ALL } else { NAMED };
     writeln!(out, "{marker}").unwrap();
-    for (i, rec) in recs.into_iter().enumerate() {
+    for (i, rec) in chunks.into_iter().flatten().enumerate() {
         if i != 0 {
             out.push('\n');
         }
         with_path(idx, rec, |parts| append(&mut out, drive, parts));
     }
     out
+}
+
+/// Stream accepted paths into one buffer per ordered chunk. No per-hit path strings are
+/// retained and a rejected prefix only rewinds that worker's own scratch space.
+pub(super) fn by_extension(idx: &Index, drive: char, folder: &str, exts: &[&str], rules: &[Exclude]) -> String {
+    let parts = idx.par_fold(|out: &mut String, rec, name| {
+        let Some((_, ext)) = name.rsplit_once('.') else { return };
+        if !exts.iter().any(|e| ext.eq_ignore_ascii_case(e)) { return; }
+        with_path(idx, rec, |parts| {
+            if rules.iter().any(|r| r.hides(drive, parts)) { return; }
+            let start = out.len();
+            append(out, drive, parts);
+            let path = &out[start..];
+            let matches = if path.is_ascii() {
+                path.as_bytes().get(..folder.len()).is_some_and(|p| p.eq_ignore_ascii_case(folder.as_bytes()))
+            } else {
+                path.to_lowercase().starts_with(folder)
+            };
+            if matches { out.push('\n'); } else { out.truncate(start); }
+        });
+    });
+    let bytes = parts.iter().map(String::len).sum::<usize>();
+    let mut reply = String::with_capacity(bytes + 8);
+    writeln!(reply, "{LIST}ok").unwrap();
+    for piece in parts { reply.push_str(&piece); }
+    if bytes != 0 { reply.pop(); }
+    reply
 }
 
 #[cfg(test)]

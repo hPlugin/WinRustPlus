@@ -52,7 +52,20 @@ pub(crate) const COMPACT_SPACING: Spacing = Spacing {
 pub(crate) fn metrics(compact: bool) -> Spacing { if compact { COMPACT_SPACING } else { NORMAL } }
 
 /// The spacing in effect now.
-pub(crate) fn cur() -> Spacing { metrics(on()) }
+pub(crate) fn cur() -> Spacing { window_spacing(on(), crate::windows11()) }
+
+fn window_spacing(compact: bool, modern: bool) -> Spacing {
+    let base = metrics(compact);
+    if !modern { return base; }
+    Spacing {
+        details_row_h: if compact { 24 } else { 30 },
+        card_top: 1,
+        card_bottom: 1,
+        nav_row: if compact { 26 } else { 32 },
+        nav_head: if compact { 24 } else { 30 },
+        ..base
+    }
+}
 
 /// Held by the tests that switch the spacing or measure rows by it: they run at the same time.
 #[cfg(test)]
@@ -98,6 +111,17 @@ mod tests {
         assert!(c.nav_row >= 24 && c.nav_head >= 20, "navigation rows stay clickable");
         assert!(c.nav_drive - (c.nav_bar + 4) >= 16, "a drive's usage label fits under its bar");
         assert!(c.nav_bar >= c.nav_row - 4, "the bar stays below a normal row's title line");
+    }
+
+    #[test]
+    fn windows_11_pitch_leaves_room_for_icons_and_preserves_classic_spacing() {
+        for compact in [true, false] {
+            let spacing = window_spacing(compact, true);
+            assert_eq!(window_spacing(compact, false), metrics(compact));
+            assert_eq!(spacing.details_row_h, if compact { 24 } else { 30 });
+            assert!(spacing.details_row_h - spacing.card_top - spacing.card_bottom >= 22);
+            assert!(spacing.nav_row <= spacing.nav_bar + 2);
+        }
     }
 
     #[test]

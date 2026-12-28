@@ -1,0 +1,45 @@
+#![allow(unsafe_op_in_unsafe_fn)]
+use super::*;
+
+pub(super) unsafe fn background(dc: HDC, area: RECT) {
+    if crate::windows11() {
+        fill_rect_solid(dc, &area, listbg());
+    } else {
+        fill_rect_solid(dc, &area, pal().bg);
+        winrust_common::style::backdrop(dc, area, sc(100) as f32 / 100.0);
+    }
+}
+
+pub(super) unsafe fn highlight(dc: HDC, r: RECT, hover: f32, active: f32, pressed: f32) {
+    if hover.max(active) <= 0.01 && pressed <= 0.0 { return; }
+    if crate::windows11() {
+        let opacity = (0.055 * hover + 0.14 * active + 0.06 * pressed).min(0.23);
+        let shade = mix(listbg(), pal().text, opacity);
+        fill_rect_solid(dc, &r, shade);
+        return;
+    }
+    let base = mix(mix(pal().bg, pal().hover, hover), pal().active, active);
+    fill(dc, r, mix(base, pal().accent, 0.3 * pressed), sc(10));
+    if active > 0.01 {
+        let line = rc(r.left, r.top + sc(10), r.left + sc(3), r.bottom - sc(10));
+        fill(dc, line, mix(pal().active, pal().accent, active), sc(3));
+    }
+}
+
+pub(super) fn fonts() -> (HFONT, HFONT, HFONT, HFONT) {
+    let modern = crate::windows11();
+    let face = if modern { "Segoe UI" } else { ui_face() };
+    (
+        kept_font(13, 400, face) as HFONT,
+        kept_font(if modern { 13 } else { 12 }, 600, face) as HFONT,
+        kept_font(16, 400, winrust_common::style::icon_face()) as HFONT,
+        kept_font(11, 400, face) as HFONT,
+    )
+}
+
+pub(super) fn icon_metrics() -> (isize, i32, i32) {
+    let list = small_icons();
+    let (mut width, mut height) = (0, 0);
+    if list != 0 { unsafe { ImageList_GetIconSize(list as _, &mut width, &mut height); } }
+    (list, width, height)
+}

@@ -5,7 +5,7 @@ use windows_sys::Win32::{UI::Input::KeyboardAndMouse::{GetFocus}};
 
 // ---------- layout and hit testing ----------
 
-pub(crate) struct Layout { pub(crate) tabs: Vec<RECT>, pub(crate) close: Vec<RECT>, pub(crate) tabs_prev: RECT, pub(crate) tabs_next: RECT, pub(crate) tab_first: usize, pub(crate) tab_visible: usize, pub(crate) plus: RECT, pub(crate) back: RECT, pub(crate) fwd: RECT, pub(crate) up: RECT, pub(crate) reload: RECT, pub(crate) new: RECT, pub(crate) pill: RECT, pub(crate) search: RECT, pub(crate) view: RECT, pub(crate) side: RECT, pub(crate) more: RECT, pub(crate) cmds: Vec<RECT> }
+pub(crate) struct Layout { pub(crate) tabs: Vec<RECT>, pub(crate) close: Vec<RECT>, pub(crate) tabs_prev: RECT, pub(crate) tabs_next: RECT, pub(crate) tab_first: usize, pub(crate) tab_visible: usize, pub(crate) plus: RECT, pub(crate) back: RECT, pub(crate) fwd: RECT, pub(crate) up: RECT, pub(crate) reload: RECT, pub(crate) new: RECT, pub(crate) pill: RECT, pub(crate) search: RECT, pub(crate) view: RECT, pub(crate) side: RECT, pub(crate) more: RECT, pub(crate) sort: RECT, pub(crate) share: RECT, pub(crate) cmds: Vec<RECT> }
 
 impl Layout {
     pub(crate) fn can_prev(&self) -> bool { self.tabs_prev.right > self.tabs_prev.left && self.tab_first > 0 }
@@ -103,7 +103,7 @@ pub(crate) fn layout(cw: i32, n: usize) -> Layout {
     } else {
         rc(cmds.last().map_or(start, |r| r.right + sc(8)), by0, search.left - sc(8), by1)
     };
-    Layout { tabs, close, tabs_prev, tabs_next, tab_first, tab_visible, plus, back, fwd, up, reload, new, pill, search, view, side, more, cmds }
+    Layout { tabs, close, tabs_prev, tabs_next, tab_first, tab_visible, plus, back, fwd, up, reload, new, pill, search, view, side, more, sort: hidden, share: hidden, cmds }
 }
 
 pub(crate) fn inside(r: &RECT, x: i32, y: i32) -> bool { x >= r.left && x < r.right && y >= r.top && y < r.bottom }
@@ -182,7 +182,9 @@ pub(crate) fn hit(l: &Layout, x: i32, y: i32) -> i32 {
     if crate::windows11() && (asking() || searching()) && inside(&SCOPE_RECT.get(), x, y) && inside(&l.search, x, y) {
         return SCOPE;
     }
-    for (i, c) in l.close.iter().enumerate() { if inside(c, x, y) && l.tabs.len() > 1 { return CLOSE + i as i32; } }
+    if inside(&l.sort, x, y) { return SORT_FILES; }
+    if inside(&l.share, x, y) { return SHARE_FILES; }
+    for (i, c) in l.close.iter().enumerate() { if inside(c, x, y) && (l.tabs.len() > 1 || crate::windows11()) { return CLOSE + i as i32; } }
     for (i, t) in l.tabs.iter().enumerate() { if inside(t, x, y) { return TAB + i as i32; } }
     for (k, r) in [(BACK, &l.back), (FWD, &l.fwd), (UP, &l.up), (RELOAD, &l.reload), (NEW, &l.new), (SEARCH, &l.search), (VIEW, &l.view), (SIDE, &l.side), (MORE, &l.more), (TABS_PREV, &l.tabs_prev), (TABS_NEXT, &l.tabs_next), (PLUS, &l.plus)] {
         if inside(r, x, y) { return k; }
@@ -209,13 +211,21 @@ pub fn new_menu_anchor() -> Option<POINT> {
 
 /// Where the View button's menu opens.
 pub fn view_menu_anchor() -> Option<POINT> {
+    menu_anchor(|l| l.view)
+}
+
+pub(crate) fn sort_menu_anchor() -> Option<POINT> {
+    menu_anchor(|l| l.sort)
+}
+
+fn menu_anchor(rect: impl FnOnce(Layout) -> RECT) -> Option<POINT> {
     let (chrome, n) = ST.with_borrow(|st| (st.tab, st.tabs.len()));
     if chrome.is_null() { return None; }
     unsafe {
         let (mut wr, mut cr): (RECT, RECT) = (std::mem::zeroed(), std::mem::zeroed());
         GetWindowRect(chrome, &mut wr);
         GetClientRect(chrome, &mut cr);
-        let v = layout(cr.right, n).view;
+        let v = rect(layout(cr.right, n));
         (v.right > v.left).then(|| POINT { x: wr.left + v.left, y: wr.bottom + sc(2) })
     }
 }
@@ -232,13 +242,14 @@ pub fn place_edit(chrome: HWND) {
         let p = if separate && asking() { l.search } else { l.pill };
         let eh = sc(20);
         let right_pad = if separate && asking() {
-            scope_chip_metrics(chrome, &dir).map_or(sc(12), |(_, w)| fluent::chip_width(p.right - p.left, w) + sc(14))
+            scope_chip_metrics(chrome, &dir).map_or(sc(36), |(_, w)| fluent::chip_width(p.right - p.left, w) + sc(42))
         } else if !separate && (asking() || searching()) {
             scope_chip_metrics(chrome, &dir).map_or(sc(16), |(_, w)| w + sc(16))
         } else {
             sc(16)
         };
-        MoveWindow(edit, p.left + sc(40), (p.top + p.bottom - eh) / 2, (p.right - p.left - sc(40) - right_pad).max(0), eh, 1);
+        let left_pad = if separate && asking() { sc(14) } else { sc(40) };
+        MoveWindow(edit, p.left + left_pad, (p.top + p.bottom - eh) / 2, (p.right - p.left - left_pad - right_pad).max(0), eh, 1);
         if GetFocus() != edit { ShowWindow(edit, SW_HIDE); } // the path parts are painted instead until the pill is clicked
     }
 }

@@ -1,6 +1,8 @@
 use crate::*;
 
 mod ascii;
+mod matcher;
+mod rank;
 mod paths;
 pub(crate) use paths::{excluded, full_path, list_named};
 
@@ -19,6 +21,7 @@ pub(crate) fn contains_ci(name: &str, t: &str) -> bool {
 }
 
 /// A leading `*` anchors a nonempty suffix to the end of the file name; plain terms match anywhere.
+#[cfg(test)]
 pub(crate) fn term_matches(name: &str, t: &str) -> bool {
     match t.strip_prefix('*').filter(|e| !e.is_empty()) {
         Some(e) if !e.is_ascii() => !name.is_ascii() && name.to_lowercase().ends_with(e),
@@ -29,6 +32,7 @@ pub(crate) fn term_matches(name: &str, t: &str) -> bool {
 
 /// `(not launchable, rank, stem length)` of a hit, as the lowercased name gives them. A broad term hits most of the
 /// index, so an ASCII name is compared byte by byte instead of being lowercased into a new String.
+#[cfg(test)]
 pub(crate) fn hit_key(name: &str, t: &str) -> (u8, u8, usize) {
     if !name.is_ascii() {
         let n = name.to_lowercase();
@@ -68,36 +72,7 @@ fn needed(terms: &[String]) -> Vec<String> {
 /// Rank one fixed-size candidate block at a time. The record number breaks ties, so a stable index
 /// gives disjoint pages even when the parallel scan returns the same candidates in a different order.
 pub(crate) fn query_page(idx: &Index, drive: char, terms: &[String], rules: &[Exclude], offset: usize) -> (Vec<String>, usize) {
-    let terms = &needed(terms)[..];
-    // Launchable entries are candidates first so a name-length cut cannot drop them behind data files or folders.
-    let mut hits: Vec<(u8, u8, usize, u32)> = idx.par_filter_map(|rec, n| {
-        if !terms.iter().all(|t| term_matches(n, t)) || (!rules.is_empty() && excluded(idx, drive, rec, rules)) {
-            return None;
-        }
-        let (launch, rank, stem) = hit_key(n, &terms[0]);
-        Some((launch, rank, stem, rec))
-    });
-    let total = hits.len();
-    if offset >= total { return (Vec::new(), total); }
-    // Preserve the original first 1,000 candidates and their ordering. Deep pages need only
-    // one more partition, never the full paths of all earlier matches.
-    const CAND: usize = 10 * SHOW;
-    let start = offset / CAND * CAND;
-    if start != 0 { hits.select_nth_unstable(start); }
-    let block = &mut hits[start..];
-    if block.len() > CAND { block.select_nth_unstable(CAND - 1); }
-    // Ties: OS component stores (WinSxS, WindowsApps) last, then shorter paths first.
-    let mut paths: Vec<(u8, u8, u8, usize, String)> = block.iter().take(CAND).copied()
-        .map(|(_, rank, _, f)| {
-            let p = full_path(idx, drive, f);
-            let l = p.to_lowercase();
-            let tier = path_tier(&l);
-            let junk = JUNK.iter().any(|j| l.contains(j)) as u8;
-            (tier, rank, junk, p.len(), p)
-        })
-        .collect();
-    paths.sort_unstable();
-    (paths.into_iter().skip(offset - start).take(SHOW).map(|t| t.4).collect(), total)
+    rank::page(idx, drive, &needed(terms), rules, offset)
 }
 
 pub(crate) const JUNK: [&str; 2] = ["\\winsxs\\", "\\windowsapps\\"];
@@ -132,15 +107,7 @@ pub(crate) fn list_files(idx: &Index, drive: char, request: &str, rules: &[Exclu
     if let Some(text) = exts.strip_prefix(LIST) { return if text.is_empty() { String::new() } else { list_named(idx, drive, folder, text, rules) }; }
     let folder = format!("{}\\", folder.replace('/', "\\").trim_end_matches('\\').to_lowercase());
     let exts: Vec<&str> = exts.split(',').collect();
-    let paths = idx.par_filter_map(|rec, n| {
-        let (_, ext) = n.rsplit_once('.')?;
-        if !exts.iter().any(|e| ext.eq_ignore_ascii_case(e)) || excluded(idx, drive, rec, rules) {
-            return None;
-        }
-        let p = full_path(idx, drive, rec);
-        p.to_lowercase().starts_with(&folder).then_some(p)
-    });
-    format!("{LIST}ok\n{}", paths.join("\n"))
+    paths::by_extension(idx, drive, &folder, &exts, rules)
 }
 
 #[cfg(test)]
@@ -172,7 +139,7 @@ mod hit_key_tests {
         let terms = ["steam", "steam.exe", "steam.exe.lnk", "äpfel", "x", "", "*.lnk", "Steam", "résumé", "ab", "abc", "i̇stanbul"];
         for n in names {
             for t in terms {
-                assert_eq!(hit_key(n, t), lowered(n, t), "{n:?} {t:?}");
+                assert_eq!(matcher::hit_key(n, t), lowered(n, t), "{n:?} {t:?}");
             }
         }
     }

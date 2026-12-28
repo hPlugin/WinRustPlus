@@ -85,7 +85,7 @@ pub unsafe fn fit_columns(list: HWND) {
 /// The native list already excludes its scrollbar from the client rectangle.
 /// Details fill the client area. Only grouped icons keep a separate drag strip.
 pub(crate) fn columns_right(client_width: i32) -> i32 { client_width.max(0) }
-pub(crate) fn grid_right(client_width: i32) -> i32 { (client_width - sc(LIST_MARGIN)).max(0) }
+pub(crate) fn grid_right(client_width: i32) -> i32 { (client_width - list_margin()).max(0) }
 
 /// Fits the browser list's columns to its width: Name takes what the other three leave; the other three never get
 /// narrower than the header and widest value they must show, and the user can make them wider by dragging.

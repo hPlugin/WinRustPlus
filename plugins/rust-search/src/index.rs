@@ -1,5 +1,6 @@
 use crate::*;
 
+mod scan;
 mod snapshot;
 
 /// Compact file index. A file's slot is its MFT record number (the low 48 bits of the FRN; the sequence
@@ -213,30 +214,6 @@ impl Index {
             None => self.ents.get(slot as usize).copied(),
         };
         e.filter(|e| e.len > 0).map(|e| (e.parent, self.name(&e)))
-    }
-
-    /// `f(slot, name)` over every live name, split across all cores; results keep the order of the slots.
-    pub(crate) fn par_filter_map<T: Send>(&self, f: impl Fn(u32, &str) -> Option<T> + Sync) -> Vec<T> {
-        let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).min(8);
-        let chunk = self.ents.len().div_ceil(threads).max(1);
-        std::thread::scope(|s| {
-            let f = &f;
-            let mut jobs: Vec<_> = self
-                .ents
-                .chunks(chunk)
-                .enumerate()
-                .map(|(ci, c)| {
-                    s.spawn(move || {
-                        let live = c.iter().enumerate().filter(|(_, e)| e.len > 0);
-                        live.filter_map(|(i, e)| f((ci * chunk + i) as u32, self.name(e))).collect::<Vec<T>>()
-                    })
-                })
-                .collect();
-            jobs.extend(self.links.chunks(chunk).enumerate().map(|(ci, c)| {
-                s.spawn(move || c.iter().enumerate().filter_map(|(i, l)| f(LINKS + (ci * chunk + i) as u32, self.name(&{ l.name }))).collect())
-            }));
-            jobs.into_iter().flat_map(|j| j.join().unwrap()).collect()
-        })
     }
 
     pub(crate) fn compact(&mut self) {

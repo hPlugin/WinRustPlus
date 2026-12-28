@@ -181,25 +181,29 @@ pub(crate) unsafe extern "system" fn list_sub(h: HWND, m: u32, wp: WPARAM, lp: L
         let nm = &*(lp as *const NMCUSTOMDRAW);
         let hdr = SendMessageW(h, LVM_GETHEADER, 0, 0) as HWND;
         if nm.hdr.hwndFrom == hdr && nm.hdr.code == NM_CUSTOMDRAW {
+            let modern = crate::windows11();
+            let ground = if modern { listbg() } else { pal().bg };
             return match nm.dwDrawStage {
                 CDDS_PREPAINT => {
-                    fill_rect_solid(nm.hdc, &nm.rc, pal().bg); // the bar behind the columns too
+                    fill_rect_solid(nm.hdc, &nm.rc, ground); // the bar behind the columns too
                     (CDRF_NOTIFYITEMDRAW | CDRF_NOTIFYPOSTPAINT) as isize
                 }
                 CDDS_POSTPAINT => { // the theme has painted its own colour right of the last column
                     let mut r: RECT = std::mem::zeroed();
                     GetClientRect(hdr, &mut r);
                     r.left = widths_now(h).iter().sum();
-                    fill_rect_solid(nm.hdc, &r, pal().bg);
+                    fill_rect_solid(nm.hdc, &r, ground);
                     CDRF_DODEFAULT as isize
                 }
                 CDDS_ITEMPREPAINT => {
                     let (dc, r, i) = (nm.hdc, nm.rc, nm.dwItemSpec);
-                    fill_rect_solid(dc, &r, pal().bg);
+                    let over = modern && nm.uItemState & CDIS_HOT != 0;
+                    fill_rect_solid(dc, &r, if over { card_bg(false, true, false) } else { ground });
                     let mut client = RECT::default();
                     GetClientRect(h, &mut client);
                     if r.right < client.right && r.right > r.left {
-                        fill(dc, rc(r.right - 1, r.top + sc(8), r.right, r.bottom - sc(8)), pal().line, 0);
+                        let inset = if modern { 0 } else { sc(8) };
+                        fill(dc, rc(r.right - 1, r.top + inset, r.right, r.bottom - inset), pal().line, 0);
                     }
                     let mut buf = [0u16; 128];
                     let mut it: HDITEMW = std::mem::zeroed();
@@ -209,14 +213,20 @@ pub(crate) unsafe extern "system" fn list_sub(h: HWND, m: u32, wp: WPARAM, lp: L
                     SendMessageW(hdr, HDM_GETITEMW, i, &mut it as *mut _ as isize);
                     let drives = ST.with(|s| s.try_borrow().is_ok_and(|s| this_pc(&s.dir))) && !searching();
                     let sorted = !drives && SORT_COL.load(Relaxed) == i;
-                    let arrow = if !sorted { "" } else if SORT_ASC.load(Relaxed) { "  \u{2191}" } else { "  \u{2193}" };
-                    let f = kept_font(13, if sorted { 600 } else { 400 }, ui_face()) as HFONT;
+                    let arrow = if !sorted || modern { "" } else if SORT_ASC.load(Relaxed) { "  \u{2191}" } else { "  \u{2193}" };
+                    let f = if modern { list_fonts().1 } else { kept_font(13, if sorted { 600 } else { 400 }, ui_face()) } as HFONT;
                     let of = SelectObject(dc, f);
                     SetBkMode(dc, TRANSPARENT as i32);
                     let all = if i == 0 { checks::all_box(r) } else { None };
                     if let Some(b) = all { checks::draw(dc, b, checks::all_marked(h)); }
-                    let left = all.map_or(r.left + sc(CELL_LEFT), |b| b.right + sc(8));
-                    text(dc, &format!("{}{arrow}", wstr(buf.as_ptr())), rc(left, r.top, r.right - if i == 3 { size_inset() } else { sc(HEADER_RIGHT) }, r.bottom), if sorted { pal().text } else { pal().dim }, if i == 3 { DT_RIGHT } else { DT_LEFT });
+                    let inset = if modern && i == 0 { 26 } else if modern { 6 } else { CELL_LEFT };
+                    let left = all.map_or(r.left + sc(inset), |b| b.right + sc(8));
+                    text(dc, &format!("{}{arrow}", wstr(buf.as_ptr())), rc(left, r.top, r.right - if i == 3 { size_inset() } else { sc(HEADER_RIGHT) }, r.bottom), if sorted { pal().text } else { pal().dim }, if i == 3 && !modern { DT_RIGHT } else { DT_LEFT });
+                    if modern && sorted && r.right - r.left > sc(24) {
+                        SelectObject(dc, kept_font(8, 400, winrust_common::style::icon_face()) as HFONT);
+                        let glyph = if SORT_ASC.load(Relaxed) { "\u{E70E}" } else { "\u{E70D}" };
+                        text(dc, glyph, rc(r.left, r.top, r.right, r.top + sc(7)), pal().dim, DT_CENTER);
+                    }
                     SelectObject(dc, of);
                     CDRF_SKIPDEFAULT as isize
                 }

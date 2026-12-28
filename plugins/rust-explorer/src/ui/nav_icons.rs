@@ -1,4 +1,4 @@
-//! rust-explorer: the left pane's rows with Explorer's coloured icons instead of the one-colour glyphs (View menu, off by default).
+//! rust-explorer: the left pane's rows with Explorer's coloured icons instead of the one-colour glyphs (View menu, on by default in Windows 11 mode).
 //! The shell reads them on a thread of their own, a row shows its glyph until then.
 use super::*;
 use std::sync::{Mutex, OnceLock, mpsc};
@@ -19,11 +19,15 @@ struct Found { icon: i32, asked: bool }
 
 fn dir() -> PathBuf { PathBuf::from(env::var_os("APPDATA").unwrap_or_default()).join("rust-explorer") }
 
-fn load_in(dir: &Path) -> bool { dir.join(FILE).exists() }
+fn marker(dir: &Path, modern: bool) -> PathBuf {
+    dir.join(if modern { "nav-icons-monochrome" } else { FILE })
+}
 
-fn set_in(dir: &Path, on: bool) {
-    let p = dir.join(FILE);
-    if on {
+fn load_in(dir: &Path, modern: bool) -> bool { marker(dir, modern).exists() != modern }
+
+fn set_in(dir: &Path, on: bool, modern: bool) {
+    let p = marker(dir, modern);
+    if on != modern {
         let _ = fs::create_dir_all(dir);
         let _ = fs::write(p, "1");
     } else {
@@ -33,14 +37,14 @@ fn set_in(dir: &Path, on: bool) {
 
 /// Coloured icons in the left pane are switched on.
 pub(crate) fn on() -> bool {
-    INIT.get_or_init(|| ON.store(load_in(&dir()), Relaxed));
+    INIT.get_or_init(|| ON.store(load_in(&dir(), crate::windows11()), Relaxed));
     ON.load(Relaxed)
 }
 
 pub(crate) fn toggle() {
     let next = !on();
     ON.store(next, Relaxed);
-    set_in(&dir(), next);
+    set_in(&dir(), next, crate::windows11());
     nav_dirty();
 }
 
@@ -162,11 +166,17 @@ mod tests {
     fn the_choice_is_kept() {
         let tmp = std::env::temp_dir().join(format!("winrust-nav-icons-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
-        assert!(!load_in(&tmp), "off when missing");
-        set_in(&tmp, true);
-        assert!(load_in(&tmp));
-        set_in(&tmp, false);
-        assert!(!load_in(&tmp));
+        assert!(!load_in(&tmp, false), "off when missing");
+        assert!(load_in(&tmp, true));
+        set_in(&tmp, false, true);
+        assert!(!load_in(&tmp, true));
+        set_in(&tmp, true, false);
+        assert!(!load_in(&tmp, true));
+        set_in(&tmp, true, true);
+        assert!(load_in(&tmp, true));
+        assert!(load_in(&tmp, false));
+        set_in(&tmp, false, false);
+        assert!(!load_in(&tmp, false));
         let _ = fs::remove_dir_all(&tmp);
     }
 }

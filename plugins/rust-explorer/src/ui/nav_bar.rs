@@ -38,7 +38,7 @@ pub(crate) unsafe fn paint(dc: HDC, cr: &RECT) {
     let Some((top, bottom)) = bar_of(nav_content(), cr.bottom).thumb(NAVSCROLL.get()) else { return };
     let held = GRAB.get().is_some();
     let lit = hv(4998, held || HOT.get());
-    let w = sc(4) + (sc(4) as f32 * lit).round() as i32;
+    let w = sc(if crate::windows11() { 2 } else { 4 }) + (sc(4) as f32 * lit).round() as i32;
     let right = cr.right - sc(NAV_GRIP + 1);
     fill(dc, rc(right - w, top, right, bottom), mix(pal().bg, pal().text, if held { 0.55 } else { 0.28 + 0.14 * lit }), w);
 }

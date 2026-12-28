@@ -4,6 +4,8 @@ use std::path::Path;
 use windows_sys::Win32::{UI::Input::KeyboardAndMouse::{GetFocus}};
 use winrust_common::{lang, Lang, t, tf};
 
+mod appearance;
+
 /// Today's and yesterday's local date texts, the days `friendly_date_in` names. Made once for a batch of rows, so a
 /// batch converts each row's time once instead of three times.
 pub(crate) struct Days { pub(crate) today: String, pub(crate) yest: String }
@@ -26,6 +28,7 @@ pub(crate) fn friendly_date(ft: u64) -> String {
 
 /// `friendly_date` of the date text `s` (from `date_text`) against `days`.
 pub(crate) fn friendly_date_in(s: String, days: &Days) -> String {
+    if crate::windows11() && matches!(lang!(), Lang::Ru) { return appearance::russian_date(s); }
     let (today, yest) = (&days.today, &days.yest);
     match s.get(..10) {
         Some(d) if s.len() >= 16 && today.get(..10) == Some(d) => tf!("Сегодня, {}", "Today, {}", ar: "اليوم، {}", ja: "今日 {}", pt: "Hoje, {}", zh: "今天 {}", es: "Hoy, {}", de: "Heute, {}", fr: "Aujourd’hui, {}", tr: "Bugün, {}", tw: "今天 {}", uk: "Сьогодні, {}", pl: "Dzisiaj, {}", &s[11..]),
@@ -105,15 +108,7 @@ pub(crate) fn row_title(name: &str, drives: bool) -> String {
 /// Width of the usage bar in This PC's "Free space" column.
 pub(crate) const USAGE_W: i32 = 110;
 
-/// The colour of a row or tile card: the selection (stronger while the list has the focus), a soft one under the pointer.
-pub(crate) fn card_bg(sel: bool, hot: bool, focus: bool) -> u32 {
-    match (sel, focus) {
-        (true, true) => mix(listbg(), pal().accent, if hot { 0.26 } else { 0.20 }),
-        (true, false) => mix(listbg(), pal().text, 0.10),
-        _ if hot => mix(listbg(), pal().text, 0.055),
-        _ => listbg(),
-    }
-}
+pub(crate) use appearance::card_bg;
 
 /// The details rows, painted by hand (NM_CUSTOMDRAW of the list): a rounded accent pill with a marker for the selection,
 /// a soft one under the pointer, the name bright and the rest dimmed. The thumbnail view keeps the list's own drawing.
@@ -164,13 +159,12 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
             if !hdr.is_null() { GetClientRect(hdr, &mut hr); top = hr.bottom; }
             let n = SendMessageW(list, LVM_GETITEMCOUNT, 0, 0);
             clear_below_rows(list, dc, cr, n);
-            // The Explorer list theme draws column lines in the body, but the rows painted above cover them. Draw the
-            // dividers over the whole body so they pass over the rows too, aligned with the header separators.
-            let cw = get_metrics().1;
-            let mut x = 0;
-            for w in cw {
-                x += w;
-                if x > 1 && x < cr.right { fill(dc, rc(x - 1, top, x, cr.bottom), pal().line, 0); }
+            if !crate::windows11() {
+                let mut x = 0;
+                for w in get_metrics().1 {
+                    x += w;
+                    if x > 1 && x < cr.right { fill(dc, rc(x - 1, top, x, cr.bottom), pal().line, 0); }
+                }
             }
             if n == 0 {
                 // an empty folder says so instead of showing a blank list
@@ -211,12 +205,12 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
             let row = ST.with(|c| {
                 let st = c.try_borrow().ok()?;
                 let r = st.rows.get(i)?;
-                let fetch = (r.icon < 0 && !r.hdr).then(|| (st.dir.clone(), r.name.clone(), r.dir));
+                let fetch = (r.icon < 0 && !r.hdr).then(|| st.dir.clone());
                 Some((r.name.clone(), r.dir, r.shown_time(), r.size, r.icon, r.hdr, fetch))
             });
             let Some((name, is_dir, time, size, mut icon, hdr, fetch)) = row else { return CDRF_DODEFAULT as isize };
-            if let Some((dir, fname, fdir)) = fetch {
-                icon = icon_soon(GetParent(list), &dir, i, &fname, fdir);
+            if let Some(dir) = fetch {
+                icon = icon_soon(GetParent(list), &dir, i, &name, is_dir);
             }
             let clip = if hdr || !clipcue::any() { clipcue::NONE } else { clipcue::state(&ST.with_borrow(|st| st.dir.join(&name))) };
             let mut r = RECT { left: LVIR_BOUNDS as i32, ..std::mem::zeroed() };
@@ -234,7 +228,8 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
             }
             let sel = SendMessageW(list, LVM_GETITEMSTATE, i, (LVIS_SELECTED | LVIS_DROPHILITED) as isize) as u32 & (LVIS_SELECTED | LVIS_DROPHILITED) != 0; // or a drag is over it
             let hot = ROWHOT.get() == i as isize;
-            let focus = GetFocus() == list;
+            let modern = crate::windows11();
+            let focus = sel && GetFocus() == list;
             let spacing = compact::cur();
             let pill = rc(sc(CARD_X), r.top + sc(spacing.card_top), right - sc(CARD_X), r.bottom - sc(spacing.card_bottom));
             let bg = card_bg(sel, hot, focus);
@@ -243,8 +238,10 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 // a copied file waiting to be pasted: a thin accent outline round the row
                 fill(dc, pill, mix(base, pal().accent, 0.55), sc(10));
                 fill(dc, rc(pill.left + 1, pill.top + 1, pill.right - 1, pill.bottom - 1), card, sc(10) - 2);
-            } else if bg != base { fill(dc, pill, bg, sc(10)); }
-            if sel { fill(dc, rc(pill.left, pill.top + sc(8), pill.left + sc(3), pill.bottom - sc(8)), if focus { pal().accent } else { pal().dim }, sc(3)); }
+            } else if bg != base {
+                if modern { fill_rect_solid(dc, &pill, bg); } else { fill(dc, pill, bg, sc(10)); }
+            }
+            if sel && !modern { fill(dc, rc(pill.left, pill.top + sc(8), pill.left + sc(3), pill.bottom - sc(8)), if focus { pal().accent } else { pal().dim }, sc(3)); }
             if checks::on() && !drives && (sel || hot) { checks::draw(dc, checks::row_box(r.left, pill), sel); }
             // columns from the header widths cached in CDDS_PREPAINT (left of the row = minus the horizontal scroll)
             let (_, cw, himl, iw, ih) = get_metrics();
@@ -256,7 +253,6 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
             let (f_name, f_det) = list_fonts();
             SetBkMode(dc, TRANSPARENT as i32);
             let of = SelectObject(dc, f_name as HFONT);
-            let shown = row_title(&name, drives);
             if EDIT_ROW.get() == i as isize {
                 let er = EDIT_RECT.get();
                 let frame = rc(er.left - sc(5), er.top - sc(3), er.right + sc(5), er.bottom + sc(3));
@@ -264,22 +260,28 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 fill(dc, rc(frame.left + 1, frame.top + 1, frame.right - 1, frame.bottom - 1), self::pill(), sc(4));
                 fill(dc, rc(frame.left + 1, frame.bottom - sc(2), frame.right - 1, frame.bottom), pal().accent, sc(2));
             } else if seen(rc(x[0], r.top, x[1], r.bottom)) {
-                text(dc, &shown, rc(x[0] + icon_x() + iw + sc(12), pill.top, x[1] - sc(8), pill.bottom), pal().text, DT_LEFT);
+                let shown = row_title(&name, drives);
+                text(dc, &shown, rc(x[0] + icon_x() + iw + name_gap(), pill.top, x[1] - sc(8), pill.bottom), pal().text, DT_LEFT);
             }
             SelectObject(dc, f_det as HFONT);
             let dim = if sel { mix(pal().dim, pal().text, 0.45) } else { pal().dim };
-            let details = if drives { drive_text(&name, 1) } else { friendly_date(time) };
-            text(dc, &details, rc(x[1] + sc(CELL_LEFT), pill.top, x[2] - sc(CELL_RIGHT), pill.bottom), dim, DT_LEFT);
-            if let Some(cap) = if drives { drive_info(&name).and_then(|d| d.2) } else { None } {
-                // how full the drive is, right of its free space; a column too narrow for both keeps the number
-                let (right, mid) = (x[2] - sc(10), (pill.top + pill.bottom) / 2);
-                if x[1] + sc(20) + label_width(dc, &details) <= right - sc(USAGE_W) {
-                    usage_bar(dc, rc(right - sc(USAGE_W), mid - sc(3), right, mid - sc(3) + sc(7)), card, cap);
+            let inset = sc(if modern { 6 } else { CELL_LEFT });
+            if seen(rc(x[1], r.top, x[2], r.bottom)) {
+                let details = if drives { drive_text(&name, 1) } else { friendly_date(time) };
+                text(dc, &details, rc(x[1] + inset, pill.top, x[2] - sc(CELL_RIGHT), pill.bottom), dim, DT_LEFT);
+                if let Some(cap) = if drives { drive_info(&name).and_then(|d| d.2) } else { None } {
+                    // how full the drive is, right of its free space; a column too narrow for both keeps the number
+                    let (right, mid) = (x[2] - sc(10), (pill.top + pill.bottom) / 2);
+                    if x[1] + sc(20) + label_width(dc, &details) <= right - sc(USAGE_W) {
+                        usage_bar(dc, rc(right - sc(USAGE_W), mid - sc(3), right, mid - sc(3) + sc(7)), card, cap);
+                    }
                 }
             }
-            let kind = if drives { drive_text(&name, 2) } else { type_text(&name, is_dir) };
-            text(dc, &kind, rc(x[2] + sc(CELL_LEFT), pill.top, x[3] - sc(CELL_RIGHT), pill.bottom), dim, DT_LEFT | DT_PATH_ELLIPSIS);
-            if cw[3] > 0 {
+            if seen(rc(x[2], r.top, x[3], r.bottom)) {
+                let kind = if drives { drive_text(&name, 2) } else { type_text(&name, is_dir) };
+                text(dc, &kind, rc(x[2] + inset, pill.top, x[3] - sc(CELL_RIGHT), pill.bottom), dim, DT_LEFT | DT_PATH_ELLIPSIS);
+            }
+            if cw[3] > 0 && seen(size_cell(pill, cw[3])) {
                 let value = if drives { Some(drive_text(&name, 3)) } else if size != SIZE_UNKNOWN {
                     Some(size_text(size))
                 } else if is_dir { smart::preview(&name) } else { None };
