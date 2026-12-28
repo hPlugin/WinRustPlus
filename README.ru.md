@@ -4,7 +4,7 @@
 
 Независимый форк [HuhDept/WinRust](https://github.com/HuhDept/WinRust) для Windows 10 и 11. В проект входят файловый менеджер, поиск, панель задач, диспетчер задач и другие компоненты оболочки на Rust.
 
-**[Скачать WinRust+ 1.2.0 для Windows x64](https://github.com/2twofactorauth3-star/WinRustPlus/releases/download/v1.2.0/WinRustPlus-1.2.0-x64.exe)** · [Контрольные суммы, лицензии и описание выпуска](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.2.0)
+**[Скачать WinRust+ 1.3.0 для Windows x64](https://github.com/hPlugin/WinRustPlus/releases/download/v1.3.0/WinRustPlus-1.3.0-x64.exe)** · [Контрольные суммы, лицензии и описание выпуска](https://github.com/hPlugin/WinRustPlus/releases/tag/v1.3.0)
 
 Это экспериментальный выпуск без цифровой подписи издателя. Для установки нужны права администратора. Убедитесь, что исходный WinRust не установлен.
 
@@ -15,6 +15,14 @@
 3. Откройте **Проводник+** через меню «Пуск». Обычный Проводник и поиск Windows останутся доступными.
 
 Замену рабочего стола и панели задач можно выбрать отдельно. Для удаления откройте «Параметры → Приложения → Установленные приложения → WinRust+».
+
+## Что нового в 1.3
+
+В режиме Windows 11 вкладки и панель команд сохраняются в узких окнах. Изменены шрифт, шаг строк таблицы, значки, выделение и кнопки переключения вида. Имя **Проводник+** и значок с синим плюсом отличают приложение от системного.
+
+На боковой панели появились «Галерея» и частые папки из Windows. Щёлкните по стрелке у локального диска, чтобы увидеть до 512 вложенных папок. Для некоторых виртуальных папок открывается системное окно. Если Windows скрывает частые папки, Проводник+ учитывает этот выбор.
+
+При выделении всех файлов Проводник+ считает их размер по уже загруженным данным. Служба поиска повторно использует результаты при переходе по страницам и уточнении коротких списков. [Замеры и ограничения](docs/performance-1.3.md).
 
 ## Проводник+ в версии 1.2
 
@@ -59,7 +67,7 @@
 На Windows x64 нужны Git, стабильный Rust для MSVC версии 1.95 или новее и инструменты сборки Visual Studio с C++ и Windows SDK.
 
 ```powershell
-git clone https://github.com/2twofactorauth3-star/WinRustPlus.git "WinRust+"
+git clone https://github.com/hPlugin/WinRustPlus.git "WinRust+"
 Set-Location -LiteralPath "WinRust+"
 $env:CARGO_TARGET_DIR = Join-Path $env:TEMP 'WinRustPlus-tests'
 cargo test --manifest-path plugins/rust-search/Cargo.toml --release --locked --bin rs

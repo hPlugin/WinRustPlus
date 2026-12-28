@@ -4,7 +4,7 @@
 
 An independent fork of [HuhDept/WinRust](https://github.com/HuhDept/WinRust) for Windows 10 and 11. It includes a Rust file manager, search service, taskbar, Task Manager and other shell components.
 
-**[Download WinRust+ 1.2.0 for Windows x64](https://github.com/2twofactorauth3-star/WinRustPlus/releases/download/v1.2.0/WinRustPlus-1.2.0-x64.exe)** · [Checksums, licenses and release notes](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.2.0)
+**[Download WinRust+ 1.3.0 for Windows x64](https://github.com/hPlugin/WinRustPlus/releases/download/v1.3.0/WinRustPlus-1.3.0-x64.exe)** · [Checksums, licenses and release notes](https://github.com/hPlugin/WinRustPlus/releases/tag/v1.3.0)
 
 This experimental installer is unsigned and requires administrator approval. Check that the original WinRust is not installed first.
 
@@ -15,6 +15,14 @@ This experimental installer is unsigned and requires administrator approval. Che
 3. Launch **Explorer+** from Start. The defaults keep Windows Explorer and Windows Search available.
 
 Desktop and taskbar replacements are optional. Remove WinRust+ from Windows Settings → Apps → Installed apps.
+
+## Explorer+ in 1.3
+
+The Windows 11 layout keeps its tabs and command bar in narrow windows. Details view has revised text, row spacing, icons, selection bounds and view buttons. Look for **Explorer+** and the blue plus on the folder icon.
+
+The navigation pane includes Gallery and Windows frequent folders where enabled. Expand a local drive to see up to 512 child folders. Some virtual locations open in a system window.
+
+Selecting all files uses size data already loaded. The search service reuses candidates for nearby pages and further typing when the result set fits in memory. [Measurements and limitations in Russian](docs/performance-1.3.md).
 
 ## Explorer+ in 1.2
 
@@ -53,7 +61,7 @@ On a synthetic index of 100,000 files, returning 10,000 paths was 2.42–3.66× 
 Use Windows x64, Git, Rust stable 1.95+ with MSVC, Visual Studio C++ Build Tools and the Windows SDK.
 
 ```powershell
-git clone https://github.com/2twofactorauth3-star/WinRustPlus.git "WinRust+"
+git clone https://github.com/hPlugin/WinRustPlus.git "WinRust+"
 Set-Location -LiteralPath "WinRust+"
 $env:CARGO_TARGET_DIR = Join-Path $env:TEMP 'WinRustPlus-tests'
 cargo test --manifest-path plugins/rust-search/Cargo.toml --release --locked --bin rs
