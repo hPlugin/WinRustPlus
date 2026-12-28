@@ -2,7 +2,7 @@
 
 [English](README.md) · [Русский](README.ru.md)
 
-[WinRust+ downloads](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.1.0). The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
+[WinRust+ downloads](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.2.0). The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
 
 [WinRust · README.ja.md](https://github.com/HuhDept/WinRust/blob/222860d4805c5ea7c497e17042aaa4cdd6796787/README.ja.md)
 
@@ -189,7 +189,7 @@ topbar があれば Win+R で実行モードが開きます: 履歴、フォル�
 </details>
 
 <details>
-<summary><b>rust-explorer-app</b> · ファイル マネージャー rust-explorer のみを、通常の Windows タスク バーと併用します (スタートの「WinRust Explorer」)</summary>
+<summary><b>rust-explorer-app</b> · ファイル マネージャー rust-explorer のみを、通常の Windows タスク バーと併用します (スタートの「Explorer+」)</summary>
 <br>
 
 topbar は不要。

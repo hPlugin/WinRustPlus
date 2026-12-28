@@ -2,7 +2,7 @@
 
 [English](README.md) · [Русский](README.ru.md)
 
-[WinRust+ downloads](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.1.0). The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
+[WinRust+ downloads](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.2.0). The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
 
 [WinRust · README.pt-BR.md](https://github.com/HuhDept/WinRust/blob/222860d4805c5ea7c497e17042aaa4cdd6796787/README.pt-BR.md)
 
@@ -189,7 +189,7 @@ Lixeira, WSL e OneDrive no painel esquerdo; Abrir no Terminal / VS Code; opciona
 </details>
 
 <details>
-<summary><b>rust-explorer-app</b> · Só o gerenciador de arquivos rust-explorer, ao lado da barra de tarefas normal do Windows ("WinRust Explorer" no Iniciar); o topbar não é necessário</summary>
+<summary><b>rust-explorer-app</b> · Só o gerenciador de arquivos rust-explorer, ao lado da barra de tarefas normal do Windows ("Explorer+" no Iniciar); o topbar não é necessário</summary>
 <br>
 
 **O que muda no Windows:** Nada, além do arquivo e de um atalho

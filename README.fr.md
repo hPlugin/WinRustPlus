@@ -2,7 +2,7 @@
 
 [English](README.md) · [Русский](README.ru.md)
 
-[WinRust+ downloads](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.1.0). The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
+[WinRust+ downloads](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.2.0). The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
 
 [WinRust · README.fr.md](https://github.com/HuhDept/WinRust/blob/222860d4805c5ea7c497e17042aaa4cdd6796787/README.fr.md)
 
@@ -189,7 +189,7 @@ Gestionnaire de fichiers à onglets, Corbeille du bureau, WSL et OneDrive dans l
 </details>
 
 <details>
-<summary><b>rust-explorer-app</b> · Gestionnaire rust-explorer seul, à côté de la barre Windows normale (« WinRust Explorer » dans Démarrer) ; topbar non requis</summary>
+<summary><b>rust-explorer-app</b> · Gestionnaire rust-explorer seul, à côté de la barre Windows normale (« Explorer+ » dans Démarrer) ; topbar non requis</summary>
 <br>
 
 **Ce que cela change dans Windows :** Aucun changement hormis le fichier et un raccourci.

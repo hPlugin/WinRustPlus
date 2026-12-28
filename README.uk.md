@@ -2,7 +2,7 @@
 
 [English](README.md) · [Русский](README.ru.md)
 
-[WinRust+ downloads](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.1.0). The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
+[WinRust+ downloads](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.2.0). The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
 
 [WinRust · README.uk.md](https://github.com/HuhDept/WinRust/blob/222860d4805c5ea7c497e17042aaa4cdd6796787/README.uk.md)
 
@@ -192,7 +192,7 @@
 </details>
 
 <details>
-<summary><b>rust-explorer-app</b> · Лише файловий менеджер rust-explorer поруч зі звичайною панеллю завдань Windows («WinRust Explorer» у Пуску); topbar не потрібен</summary>
+<summary><b>rust-explorer-app</b> · Лише файловий менеджер rust-explorer поруч зі звичайною панеллю завдань Windows («Explorer+» у Пуску); topbar не потрібен</summary>
 <br>
 
 **Що змінюється у Windows:** Нічого, крім файлу та ярлика

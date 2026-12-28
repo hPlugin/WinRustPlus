@@ -2,7 +2,7 @@
 
 [English](README.md) · [Русский](README.ru.md)
 
-[WinRust+ downloads](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.1.0). The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
+[WinRust+ downloads](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.2.0). The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
 
 [WinRust · README.ko.md](https://github.com/HuhDept/WinRust/blob/222860d4805c5ea7c497e17042aaa4cdd6796787/README.ko.md)
 
@@ -191,7 +191,7 @@ Explorer 없이 동작합니다. 검색, 작업 보기, 설정 버튼 숨기기,
 </details>
 
 <details>
-<summary><b>rust-explorer-app</b> · 일반 Windows 작업 표시줄을 유지하면서 쓸 수 있는 파일 관리자입니다(시작 메뉴의 "WinRust Explorer")</summary>
+<summary><b>rust-explorer-app</b> · 일반 Windows 작업 표시줄을 유지하면서 쓸 수 있는 파일 관리자입니다(시작 메뉴의 "Explorer+")</summary>
 <br>
 
 topbar는 필요하지 않습니다.

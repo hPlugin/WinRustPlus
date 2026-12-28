@@ -2,7 +2,7 @@
 
 [English](README.md) · [Русский](README.ru.md)
 
-[WinRust+ downloads](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.1.0). The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
+[WinRust+ downloads](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.2.0). The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
 
 [WinRust · README.zh.md](https://github.com/HuhDept/WinRust/blob/222860d4805c5ea7c497e17042aaa4cdd6796787/README.zh.md)
 
@@ -189,7 +189,7 @@ Windows 搜索是可选项：在精简过的 Windows 上（例如去掉 Windows 
 </details>
 
 <details>
-<summary><b>rust-explorer-app</b> · 仅 rust-explorer 文件管理器，与常规 Windows 任务栏一起使用（开始菜单中的「WinRust Explorer」）；不需要 topbar</summary>
+<summary><b>rust-explorer-app</b> · 仅 rust-explorer 文件管理器，与常规 Windows 任务栏一起使用（开始菜单中的「Explorer+」）；不需要 topbar</summary>
 <br>
 
 **对 Windows 的改动：** 除文件和快捷方式外不做任何更改

@@ -2,7 +2,7 @@
 
 [English](README.md) · [Русский](README.ru.md)
 
-[WinRust+ downloads](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.1.0). The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
+[WinRust+ downloads](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.2.0). The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
 
 [WinRust · README.de.md](https://github.com/HuhDept/WinRust/blob/222860d4805c5ea7c497e17042aaa4cdd6796787/README.de.md)
 
@@ -193,7 +193,7 @@ Papierkorb, WSL und OneDrive im linken Bereich; In Terminal / VS Code öffnen; o
 </details>
 
 <details>
-<summary><b>rust-explorer-app</b> · Nur der Dateimanager rust-explorer, neben der normalen Windows-Taskleiste („WinRust Explorer“ im Startmenü); topbar ist nicht nötig</summary>
+<summary><b>rust-explorer-app</b> · Nur der Dateimanager rust-explorer, neben der normalen Windows-Taskleiste („Explorer+“ im Startmenü); topbar ist nicht nötig</summary>
 <br>
 
 **Was es in Windows ändert:** Nichts, außer der Datei und einer Verknüpfung

@@ -2,7 +2,7 @@
 
 [English](README.md) · [Русский](README.ru.md)
 
-[WinRust+ downloads](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.1.0). The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
+[WinRust+ downloads](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.2.0). The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
 
 [WinRust · README.tr.md](https://github.com/HuhDept/WinRust/blob/222860d4805c5ea7c497e17042aaa4cdd6796787/README.tr.md)
 
@@ -228,7 +228,7 @@ Sekmeli dosya yöneticisini ve masaüstünü sağlar. Sol bölmede Geri Dönüş
 
 ### rust-explorer-app
 
-Yalnızca rust-explorer dosya yöneticisini standart Windows görev çubuğuyla kullanmanızı sağlar. Başlat’ta **WinRust Explorer** adıyla görünür. topbar gerektirmez. Sadece program dosyası ve kısayol ekler.
+Yalnızca rust-explorer dosya yöneticisini standart Windows görev çubuğuyla kullanmanızı sağlar. Başlat’ta **Explorer+** adıyla görünür. topbar gerektirmez. Sadece program dosyası ve kısayol ekler.
 
 ### wiztree
 

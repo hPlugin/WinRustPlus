@@ -4,7 +4,7 @@
 
 An independent fork of [HuhDept/WinRust](https://github.com/HuhDept/WinRust) for Windows 10 and 11. It includes a Rust file manager, search service, taskbar, Task Manager and other shell components.
 
-**[Download WinRust+ 1.1.0 for Windows x64](https://github.com/2twofactorauth3-star/WinRustPlus/releases/download/v1.1.0/WinRustPlus-1.1.0-x64.exe)** · [Checksums, licenses and release notes](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.1.0)
+**[Download WinRust+ 1.2.0 for Windows x64](https://github.com/2twofactorauth3-star/WinRustPlus/releases/download/v1.2.0/WinRustPlus-1.2.0-x64.exe)** · [Checksums, licenses and release notes](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.2.0)
 
 This experimental installer is unsigned and requires administrator approval. Check that the original WinRust is not installed first.
 
@@ -12,11 +12,17 @@ This experimental installer is unsigned and requires administrator approval. Che
 
 1. Review the installer selection. The defaults include search, a standalone file manager, disk usage, photo viewer and settings.
 2. Press **Alt+Space** to search. Allow time for the initial drive scan.
-3. Launch **WinRust Explorer** from Start. The defaults keep Windows Explorer and Windows Search available.
+3. Launch **Explorer+** from Start. The defaults keep Windows Explorer and Windows Search available.
 
 Desktop and taskbar replacements are optional. Remove WinRust+ from Windows Settings → Apps → Installed apps.
 
-## New in 1.1
+## Explorer+ in 1.2
+
+Look for **Explorer+** in Start, with a yellow folder and blue plus icon. In Windows 11 mode, drives appear under This PC. Click the arrow to collapse the section or the label to open it. Up to four frequently used folders appear when history is enabled.
+
+Default Details columns open without measuring thousands of rows. Choose View → Size columns to fit to size them by content. Pinned folders load in the background. Search reuses memory for filenames and copies individual result paths only for the requested page. [Search measurements in Russian](docs/performance-1.2.md).
+
+## Changes in 1.1
 
 The Windows 11 view combines tabs with window controls and adds Sort and Share to the command bar. The two status bar buttons switch between Details and Large icons. It reuses address measurements and prefetched sort keys. The file list uses 30 DIP rows and follows the Windows hidden files setting until the user chooses their own preference.
 
@@ -24,7 +30,7 @@ Search now bounds candidate memory for the first ten pages and shares a single s
 
 ## Folder handling
 
-Open **File manager → Settings** using the gear in the installer. Choose **Windows 11 style** or **Classic WinRust+**. The optional folder checkbox starts unchecked. It makes WinRust+ the default for folders and drives for the current Windows user. Leave the separate **Explorer replacement** and **Taskbar** components off to keep the Windows desktop. If upgrading from 0.9.2, update installed components first.
+Open **Explorer+ → Settings** using the gear in the installer. Choose **Windows 11 style** or **Classic WinRust+**. The optional folder checkbox starts unchecked. It makes WinRust+ the default for folders and drives for the current Windows user. Leave the separate **Explorer replacement** and **Taskbar** components off to keep the Windows desktop. If upgrading from 0.9.2, update installed components first.
 
 Choose **Restore Windows Explorer** in the gear dialog or **WinRust Settings → WinRust Updates → File manager and Explorer restore**. Uninstalling the file manager also restores previous defaults. System dialogs, virtual folders, Win+E and direct calls to `explorer.exe` may still use the native interface.
 

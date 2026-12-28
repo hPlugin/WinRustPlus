@@ -2,7 +2,7 @@
 
 [English](README.md) · [Русский](README.ru.md)
 
-[WinRust+ downloads](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.1.0). The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
+[WinRust+ downloads](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.2.0). The translated documentation linked below describes the original WinRust. Its downloads and benchmarks belong to the upstream project.
 
 [WinRust · README.es.md](https://github.com/HuhDept/WinRust/blob/222860d4805c5ea7c497e17042aaa4cdd6796787/README.es.md)
 
@@ -192,7 +192,7 @@ Papelera de reciclaje, WSL y OneDrive en el panel izquierdo; Abrir en Terminal /
 </details>
 
 <details>
-<summary><b>rust-explorer-app</b> · Solo el administrador de archivos rust-explorer, junto a la barra de tareas normal de Windows («WinRust Explorer» en Inicio); no necesita topbar</summary>
+<summary><b>rust-explorer-app</b> · Solo el administrador de archivos rust-explorer, junto a la barra de tareas normal de Windows («Explorer+» en Inicio); no necesita topbar</summary>
 <br>
 
 **Qué cambia en Windows:** nada, aparte del archivo y un acceso directo
