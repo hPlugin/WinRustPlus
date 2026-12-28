@@ -18,7 +18,7 @@ pub(crate) const GRID_CARD_BOTTOM: i32 = 2; // margin below a grid item card
 /// The thumbnail view instead gets icon cells sized by `thumb_spacing`, which always leaves room for two lines.
 pub fn row_height(list: HWND, on: bool) {
     unsafe {
-        let il = if on { ImageList_Create(1, sc(compact::cur().details_row_h), ILC_COLOR32, 1, 1) as isize } else { 0 };
+        let il = if on { ImageList_Create(1, details_image_height(), ILC_COLOR32, 1, 1) as isize } else { 0 };
         let old = SendMessageW(list, LVM_SETIMAGELIST, LVSIL_STATE as usize, il);
         if old != 0 { ImageList_Destroy(old as _); }
         if !on && !desk() && !viewmode::list() { thumb_spacing(list); }
@@ -228,12 +228,12 @@ pub unsafe fn end_rename(list: HWND) {
     if prev >= 0 { redraw_row(list, prev); }
 }
 
-pub(crate) fn name_gap() -> i32 { sc(if crate::windows11() { 4 } else { 12 }) }
+pub(crate) fn name_gap() -> i32 { sc(if crate::windows11() { 3 } else { 12 }) }
 
 pub(crate) fn list_fonts() -> (isize, isize) {
     if FONTS.get().0 == 0 {
-        let (size, face) = if crate::windows11() { (13, "Segoe UI") } else { (14, ui_face()) };
-        FONTS.set((font(size, 400, face), font(13, 400, face)));
+        let (size, small, face) = if crate::windows11() { (12, 12, "Segoe UI") } else { (14, 13, ui_face()) };
+        FONTS.set((font(size, 400, face), font(small, 400, face)));
     }
     FONTS.get()
 }

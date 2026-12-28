@@ -12,7 +12,8 @@ thread_local! {
 }
 
 fn bar_of(content: i32, view: i32) -> Bar {
-    Bar { top: sc(6), len: view - sc(12), page: view, max: (content - view).max(0), min_thumb: sc(32) }
+    let pad = sc(if crate::windows11() { 16 } else { 6 });
+    Bar { top: pad, len: (view - pad * 2).max(0), page: view, max: (content - view).max(0), min_thumb: sc(32) }
 }
 
 unsafe fn client(h: HWND) -> RECT {
@@ -23,7 +24,8 @@ unsafe fn client(h: HWND) -> RECT {
 
 /// How much earlier the rows end (px): 0 when they all fit.
 pub(crate) fn room(cr: &RECT) -> i32 {
-    if bar_of(nav_content(), cr.bottom).thumb(0).is_some() { sc(NAV_GRIP + STRIP_W) - sc(8) } else { 0 }
+    if bar_of(nav_content(), cr.bottom).thumb(0).is_none() { return 0; }
+    if crate::windows11() { sc(16) } else { sc(NAV_GRIP + STRIP_W) - sc(8) }
 }
 
 /// `x` (client) is on the bar's strip.
@@ -39,6 +41,14 @@ pub(crate) unsafe fn paint(dc: HDC, cr: &RECT) {
     let held = GRAB.get().is_some();
     let lit = hv(4998, held || HOT.get());
     let w = sc(if crate::windows11() { 2 } else { 4 }) + (sc(4) as f32 * lit).round() as i32;
+    if crate::windows11() {
+        let center = cr.right - sc(9);
+        let track = rc(cr.right - sc(18), 0, cr.right, cr.bottom);
+        fill_rect_solid(dc, &track, mix(listbg(), pal().text, 0.07));
+        let ink = mix(listbg(), pal().text, if held { 0.76 } else { 0.50 + 0.14 * lit });
+        fill(dc, rc(center - w / 2, top, center - w / 2 + w, bottom), ink, w);
+        return;
+    }
     let right = cr.right - sc(NAV_GRIP + 1);
     fill(dc, rc(right - w, top, right, bottom), mix(pal().bg, pal().text, if held { 0.55 } else { 0.28 + 0.14 * lit }), w);
 }

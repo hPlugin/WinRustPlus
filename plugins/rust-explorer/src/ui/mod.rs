@@ -9,6 +9,8 @@ use windows_sys::Win32::{Graphics::Gdi::*, System::SystemInformation::GetTickCou
 mod frame;
 pub(crate) mod fluent;
 mod thumb_rename;
+mod details_metrics;
+use details_metrics::{details_image_height, details_pitch};
 mod list_draw;
 mod overlays;
 pub(crate) mod zebra;
@@ -91,6 +93,7 @@ pub fn off() -> u32 { mix(pal().dim, pal().bg, 0.45) }
 
 pub const CHROME_H: i32 = 88;
 pub const STATUS_H: i32 = 26;
+fn status_height() -> i32 { sc(if crate::windows11() { 25 } else { STATUS_H }) }
 pub(crate) const LIST_MARGIN: i32 = 32; // before Name and at the right edge of grouped icon views
 
 pub(crate) const WM_MOUSELEAVE: u32 = 0x02A3; // not exported under the enabled features

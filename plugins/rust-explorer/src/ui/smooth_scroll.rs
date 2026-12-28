@@ -149,7 +149,7 @@ unsafe fn scroll_metrics(h: HWND) -> (i32, Option<i32>) {
         let rh = if SendMessageW(h, LVM_GETITEMRECT, 0, &mut r as *mut _ as isize) != 0 && r.bottom > r.top {
             r.bottom - r.top
         } else {
-            sc(compact::cur().details_row_h)
+            details_pitch()
         }.max(1);
         (rh, Some(rh))
     } else {

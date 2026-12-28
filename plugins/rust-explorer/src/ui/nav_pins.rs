@@ -4,6 +4,7 @@ use std::cell::{Cell, RefCell};
 use std::path::Path;
 
 pub(crate) mod initial;
+mod quick_access;
 
 // ---------- navigation pane (left): quick access folders and the drives, like Explorer's ----------
 
@@ -24,11 +25,13 @@ pub(crate) struct NavItem { pub(crate) title: String, pub(crate) path: PathBuf, 
 
 pub(crate) const NAV_DRIVE: i32 = 52; // a drive row also shows how full it is
 
+pub(crate) fn nav_top() -> i32 { sc(if crate::windows11() { 6 } else { 8 }) }
+
 pub(crate) fn nav_h(it: &NavItem) -> i32 {
-    // Keep HOME_ROW and the drag indices stable while Home itself folds Quick access.
+    // Keep HOME_ROW stable for the context menu in both views.
     if it.path.as_os_str().is_empty() && it.sec == Some(Section::Quick) && crate::windows11() { return 0; }
     let spacing = compact::cur();
-    sc(if it.path.as_os_str().is_empty() { spacing.nav_head } else if it.cap.is_some() { spacing.nav_drive } else { spacing.nav_row })
+    sc(if it.path.as_os_str().is_empty() && !crate::windows11() { spacing.nav_head } else if it.cap.is_some() { spacing.nav_drive } else { spacing.nav_row })
 }
 
 thread_local! {
@@ -66,7 +69,7 @@ pub(crate) unsafe fn timer_precise(on: bool) {
 pub(crate) fn nav_w_cur() -> i32 {
     let w = NAV_W_CUR.get();
     if w >= 0 { return w; }
-    let loaded = places::load_nav_w().unwrap_or(NAV_W).clamp(NAV_MIN_W, NAV_MAX_W);
+    let loaded = places::load_nav_w().unwrap_or(if crate::windows11() { 234 } else { NAV_W }).clamp(NAV_MIN_W, NAV_MAX_W);
     NAV_W_CUR.set(loaded);
     loaded
 }
@@ -87,12 +90,12 @@ pub(crate) unsafe fn nav_on_grip(h: HWND, x: i32) -> bool {
 
 /// The Home row: its menu offers "Show OneDrive in Quick access" while that row is hidden.
 pub const HOME_ROW: usize = 1;
-pub(crate) const FIRST_PIN: usize = HOME_ROW + 1; // after the Quick access heading and Home
+pub(crate) fn first_pin() -> usize { HOME_ROW + if crate::windows11() { 3 } else { 1 } }
 /// The fixed OneDrive row's glyph; pinned rows never use it, so it tells that row apart from a pin of the same folder.
 pub(crate) const ONEDRIVE_GLYPH: &str = "\u{E753}";
 
 pub(crate) fn is_pin(i: usize) -> bool {
-    (FIRST_PIN..FIRST_PIN + PIN_COUNT.get()).contains(&i)
+    (first_pin()..first_pin() + PIN_COUNT.get()).contains(&i)
 }
 
 /// The contiguous range of visible "Favorites" rows in `NAV`, if any.
@@ -106,7 +109,7 @@ pub(crate) fn fav_range() -> Option<std::ops::Range<usize>> {
 
 /// The reorderable section (Quick access pins or Favorites) that row `i` belongs to when it has at least two items.
 pub(crate) fn drag_range(i: usize) -> Option<std::ops::Range<usize>> {
-    if is_pin(i) && PIN_COUNT.get() > 1 { return Some(FIRST_PIN..FIRST_PIN + PIN_COUNT.get()); }
+    if is_pin(i) && PIN_COUNT.get() > 1 { return Some(first_pin()..first_pin() + PIN_COUNT.get()); }
     fav_range().filter(|r| r.len() > 1 && r.contains(&i))
 }
 
@@ -146,7 +149,7 @@ pub(crate) unsafe fn in_pane(h: HWND, x: i32, y: i32) -> bool {
 
 /// The gap inside `range` nearest to height `y`: 0 above its first row, `range.len()` below its last.
 pub(crate) fn drag_gap(y: i32, range: std::ops::Range<usize>) -> usize {
-    let mut top = sc(8) - NAVSCROLL.get();
+    let mut top = nav_top() - NAVSCROLL.get();
     NAV.with_borrow(|n| {
         let mut gap = 0;
         for (i, it) in n.iter().enumerate().take(range.end) {
@@ -195,7 +198,10 @@ pub fn save_pin_place(path: &Path, to: usize) -> std::io::Result<()> {
 }
 
 /// The OneDrive folder, when OneDrive is set up for this user.
-pub fn onedrive() -> Option<PathBuf> { env::var_os("OneDrive").map(PathBuf::from).filter(|p| p.is_dir()) }
+pub fn onedrive() -> Option<PathBuf> {
+    env::var_os("OneDrive").map(PathBuf::from)
+        .filter(|p| (!crate::windows11() || quick_access::cloud_visible(p)) && p.is_dir())
+}
 
 /// "Hide from Quick access" on the OneDrive row is a marker file, shared by every window and kept across restarts.
 pub(crate) fn onedrive_marker() -> PathBuf {
@@ -231,10 +237,10 @@ pub fn nav_refresh_pins() {
     // another window hid or showed the OneDrive row: rebuild the pane (only the fixed row counts, not a pin of that folder);
     // so does Windows' switch for recent items
     let (shown, files) = NAV.with_borrow(|nav| (nav.iter().any(|x| x.glyph == ONEDRIVE_GLYPH), nav.iter().any(|x| x.path.as_os_str() == RECENT)));
-    if shown != (onedrive().is_some() && !onedrive_hidden()) || files != recent_allowed() { nav_refresh(); return; }
+    if shown != (onedrive().is_some() && !onedrive_hidden()) || files != (!crate::windows11() && recent_allowed()) { nav_refresh(); return; }
     let (rows, count) = quick_rows();
     let changed = NAV.with_borrow_mut(|nav| {
-        let range = FIRST_PIN..FIRST_PIN + QUICK_ROWS.get();
+        let range = first_pin()..first_pin() + QUICK_ROWS.get();
         let Some(old) = nav.get(range.clone()) else { return false; };
         if old == rows && count == PIN_COUNT.get() { return false; }
         QUICK_ROWS.set(rows.len());

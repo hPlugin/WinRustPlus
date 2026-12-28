@@ -18,7 +18,7 @@ impl TabMetrics {
 
     fn scaled(modern: bool) -> Self {
         Self {
-            top: sc(if modern { 9 } else { 8 }),
+            top: if modern { sc(9) + 1 } else { sc(8) },
             bottom: sc(if modern { 40 } else { 36 }),
             pad: sc(if modern { 9 } else { 12 }), gap: sc(4), min_w: sc(44),
             max_w: sc(if modern { 240 } else { 220 }),

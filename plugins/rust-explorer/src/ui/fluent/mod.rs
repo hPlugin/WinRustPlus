@@ -4,6 +4,7 @@ pub(crate) const SORT_ACTION: usize = 32;
 pub(crate) const SHARE_ACTION: usize = 33;
 
 mod commands;
+mod symbols;
 mod actions;
 pub(crate) use actions::{sort_menu, share_menu};
 mod fields;
@@ -14,7 +15,7 @@ pub(crate) use commands::selection_changed;
 pub(super) use fields::paint_fields;
 
 pub(super) fn active(width: i32) -> bool {
-    crate::windows11() && width >= sc(560)
+    crate::windows11() && width > 0
 }
 
 pub(super) fn surface() -> u32 {
@@ -25,25 +26,54 @@ pub(super) fn surface() -> u32 {
     }
 }
 
+thread_local! {
+    static CONTRAST: Cell<bool> = Cell::new(winrust_common::style::high_contrast());
+}
+
+fn light_surface(value: u8, fallback: u32) -> u32 {
+    if winrust_common::style::style().light() && !CONTRAST.get() {
+        winrust_common::style::rgb(value, value, value)
+    } else {
+        fallback
+    }
+}
+
+fn navigation_bg() -> u32 { light_surface(248, pal().bg) }
+
+pub(super) fn separator_color() -> u32 { light_surface(214, pal().line) }
+
 /// Keep navigation and file actions on distinct rows. An action omitted here remains in More.
 pub(super) fn arrange(width: i32, count: usize, active: usize, create: bool, drives: bool) -> Layout {
     let TabStrip { tabs, close, prev: tabs_prev, next: tabs_next, plus, first: tab_first, visible: tab_visible } =
         layout_tabs(width, count, active);
-    let nav = |x: i32| rc(sc(x), sc(47), sc(x + 36), sc(81));
-    let wide = width >= sc(800);
-    let stride = if wide { 48 } else { 38 };
-    let (back, fwd, up, reload) = (nav(10), nav(10 + stride), nav(10 + stride * 2), nav(10 + stride * 3));
-    let right = width - sc(12);
-    let search_width = (width / 4).clamp(sc(204), sc(340));
-    let search = rc(right - search_width, sc(48), right, sc(80));
-    let pill = rc(reload.right + sc(12), search.top, search.left - sc(8), search.bottom);
-    let tool = |x, w| rc(x, sc(94), x + w, sc(130));
+    let compact = width < sc(560);
+    let nav = |x| rc(sc(x), sc(48), sc(x + if compact { 30 } else { 36 }), sc(82));
+    let stride = if width >= sc(800) { 48 } else { 38 };
+    let (back, fwd, up, reload, left) = if width < sc(420) {
+        (nav(6), RECT::default(), nav(40), RECT::default(), sc(76))
+    } else if compact {
+        (nav(6), nav(40), nav(74), nav(108), sc(144))
+    } else {
+        let reload = nav(10 + stride * 3);
+        (nav(10), nav(10 + stride), nav(10 + stride * 2), reload, reload.right + sc(11))
+    };
+    let right = width - sc(11);
+    let search_width = if compact {
+        (width / 3).clamp(sc(136), sc(192))
+    } else {
+        ((width * 3 + 5) / 10 - sc(78)).clamp(sc(204), sc(300))
+    };
+    let search = rc(right - search_width, sc(49), right, sc(81));
+    let pill = rc(left, search.top, search.left - sc(8), search.bottom);
+    let tool = |x, w| rc(x, sc(95), x + w, sc(131));
     let side_w = if width >= sc(884) { sc(96) } else { sc(36) };
     let side = tool(right - side_w, side_w);
     let labeled = width >= sc(820);
     let sort_w = if drives { 0 } else if labeled { sc(133) } else { sc(36) };
     let view_w = if labeled { sc(126) } else { sc(36) };
-    let new = if create {
+    let new = if create && width < sc(500) {
+        tool(sc(10), sc(36))
+    } else if create {
         tool(sc(10), (new_button_w() - sc(5)).min(sc(155)))
     } else {
         RECT::default()
@@ -73,23 +103,29 @@ pub(super) fn arrange(width: i32, count: usize, active: usize, create: bool, dri
 }
 
 pub(super) fn chip_width(width: i32, measured: i32) -> i32 {
-    measured.min((width - sc(120)).max(0))
+    measured.min((width - sc(106)).max(0))
 }
 
 pub(super) unsafe fn bands(dc: HDC, area: RECT) {
-    fill_rect_solid(dc, &rc(0, sc(88), area.right, sc(88) + 1), pal().line);
-    fill_rect_solid(dc, &rc(0, sc(88) + 1, area.right, area.bottom), surface());
+    let top = sc(40);
+    let divider = sc(89);
+    fill_rect_solid(dc, &rc(0, top, area.right, top + 1), light_surface(218, pal().line));
+    fill_rect_solid(dc, &rc(0, top + 1, area.right, divider), navigation_bg());
+    fill_rect_solid(dc, &rc(0, divider, area.right, divider + 1), separator_color());
+    fill_rect_solid(dc, &rc(0, divider + 1, area.right, area.bottom), surface());
 }
 
 pub(super) unsafe fn tab(dc: HDC, t: RECT, selected: bool, hover: f32, dragged: Option<u32>) {
+    if !selected && dragged.is_none() && hover <= 0.01 {
+        fill_rect_solid(dc, &rc(t.right, t.top + sc(8), t.right + 1, t.bottom - sc(8)), separator_color());
+        return;
+    }
     let color = dragged.unwrap_or_else(|| {
-        if selected { pal().bg } else { mix(title::background(), pal().active, hover) }
+        if selected { navigation_bg() } else { mix(title::background(), pal().active, hover) }
     });
     fill(dc, t, color, sc(16));
     if selected {
-        fill(dc, rc(t.left, t.bottom - sc(8), t.right, sc(40)), color, 0);
-    } else if hover <= 0.01 {
-        fill(dc, rc(t.right, t.top + sc(8), t.right + 1, t.bottom - sc(8)), pal().line, 0);
+        fill_rect_solid(dc, &rc(t.left, t.bottom - sc(8), t.right, sc(40) + 1), color);
     }
 }
 
@@ -115,14 +151,26 @@ mod tests {
     use super::*;
 
     #[test]
+    fn address_and_search_match_125_percent_client_geometry() {
+        set_dpi(120);
+        for (width, search_left) in [(1575, 1186), (1282, 981)] {
+            let l = arrange(width, 1, 0, false, false);
+            assert_eq!((l.pill.left, l.pill.right), (252, search_left - 10));
+            assert_eq!((l.search.left, l.search.right), (search_left, width - 14));
+            assert_eq!((l.search.top, l.search.bottom), (61, 101));
+        }
+        set_dpi(96);
+    }
+
+    #[test]
     fn win11_controls_keep_distinct_click_targets() {
         for dpi in [96, 120, 144, 192, 240] {
             set_dpi(dpi);
-            for width in [560, 679, 799, 800, 819, 820, 883, 884, 986, 1260, 1920] {
+            for width in [320, 328, 380, 419, 420, 499, 500, 559, 560, 679, 799, 800, 819, 820, 883, 884, 986, 1260, 1920] {
                 for (create, drives) in [(true, false), (false, false), (false, true)] {
                     let l = arrange(sc(width), 5, 1, create, drives);
-                    assert!(l.pill.right - l.pill.left >= sc(140));
-                    assert!(l.search.right - l.search.left >= sc(204));
+                    assert!(l.pill.right - l.pill.left >= sc(if width < 560 { 85 } else { 140 }));
+                    assert!(l.search.right - l.search.left >= sc(if width < 560 { 136 } else { 204 }));
                     assert!(l.new.bottom <= sc(134));
                     let mut controls = vec![l.back, l.fwd, l.up, l.reload, l.pill, l.search,
                                             l.new, l.view, l.side, l.more, l.sort, l.share];

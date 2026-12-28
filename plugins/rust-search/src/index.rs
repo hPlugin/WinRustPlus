@@ -1,6 +1,7 @@
 use crate::*;
 
 mod scan;
+pub(crate) use scan::{QueryBlock, QueryHit};
 mod snapshot;
 
 /// Compact file index. A file's slot is its MFT record number (the low 48 bits of the FRN; the sequence
@@ -28,6 +29,7 @@ const _: () = assert!(size_of::<Link>() == 14);
 
 #[derive(Default)]
 pub(crate) struct Index {
+    pub(crate) cached: Option<Box<QueryBlock>>,
     pub(crate) ents: Vec<Ent>,
     pub(crate) arena: Vec<u8>,
     live: usize,
@@ -82,6 +84,9 @@ impl Index {
     }
 
     fn drop_links(&mut self, rec: u32) {
+        // Both insert and remove come through here. An ancestor change can affect any hit.
+        self.cached = None;
+        if self.links.is_empty() { return; }
         let at = self.links_of(rec);
         self.garbage += self.links.drain(at).map(|l| l.name.len as usize).sum::<usize>();
     }
@@ -103,6 +108,7 @@ impl Index {
             self.links.reserve_exact(self.slack(1 << 12, self.links.len()));
         }
         let name = Ent { parent, off: self.push_name(name), len: name.len() as u16 };
+        self.cached = None;
         self.links.push(Link { rec, name });
     }
 
@@ -110,11 +116,13 @@ impl Index {
     pub(crate) fn links_size(&self) -> usize { self.links.capacity() * size_of::<Link>() }
 
     pub(crate) fn sort_links(&mut self) {
+        self.cached = None;
         self.links.sort_by_key(|l| l.rec);
     }
 
     /// All names of some files, as the disk has them now. The table is gone through once for all of them.
     pub(crate) fn set_names(&mut self, mut files: Vec<(u64, Vec<(u64, String)>)>) {
+        self.cached = None;
         files.sort_unstable_by_key(|f| f.0 & REC_MASK);
         let garbage = &mut self.garbage;
         self.links.retain(|l| {

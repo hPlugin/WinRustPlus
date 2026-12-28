@@ -6,7 +6,7 @@ use super::nav_pins::NAV;
 pub(crate) unsafe fn layout_nav_and_list(cw: i32, ch: i32) {
     let (active_list, main_list, glist) = ST.with(|c| c.try_borrow().map_or((ptr::null_mut(), ptr::null_mut(), ptr::null_mut()), |s| (s.list, s.main_list, s.glist)));
     let nav = NAVWND.get() as HWND;
-    let (top, status) = (chrome_height(cw), sc(STATUS_H));
+    let (top, status) = (chrome_height(cw), status_height());
     let (mut nc_w, mut rest, mut old_client_w) = (0, 0, 0);
     let main_details = !main_list.is_null() && SendMessageW(main_list, LVM_GETVIEW, 0, 0) == LV_VIEW_DETAILS as isize;
     if !main_list.is_null() {
@@ -113,7 +113,7 @@ pub(crate) fn nav_clamp(cur: i32, by: i32, content: i32, view: i32) -> i32 {
 
 /// The height of all the rows with the space around them (px).
 pub(crate) fn nav_content() -> i32 {
-    NAV.with_borrow(|n| n.iter().map(nav_h).sum::<i32>()) + sc(16)
+    NAV.with_borrow(|n| n.iter().map(nav_h).sum::<i32>()) + nav_top() + sc(8)
 }
 
 pub(crate) unsafe fn nav_scroll(hwnd: HWND, by: i32) {
@@ -140,7 +140,7 @@ pub(crate) fn docked_drives(rows: &[NavItem], height: i32, scroll: i32) -> Optio
 /// Drawing, opening a folder and dropping files must all use the same visible rows.
 pub(crate) fn pane_rows(rows: &[NavItem], height: i32, scroll: i32) -> impl Iterator<Item = (usize, &NavItem, i32)> {
     let dock = docked_drives(rows, height, scroll);
-    let mut y = sc(8) - scroll;
+    let mut y = nav_top() - scroll;
     rows.iter().enumerate().filter_map(move |(i, it)| {
         if let Some((_, pos)) = dock.filter(|&(first, _)| i == first) { y = pos; }
         let top = y;
@@ -173,7 +173,7 @@ pub(crate) fn nav_row_at(y: i32) -> Option<usize> {
     let hwnd = NAVWND.get() as HWND;
     if !hwnd.is_null() { unsafe { GetClientRect(hwnd, &mut cr); } }
     if y < 0 || y >= cr.bottom { return None; }
-    NAV.with_borrow(|n| pane_rows(n, cr.bottom, NAVSCROLL.get()).find_map(|(i, it, top)| (y >= top && y < top + nav_h(it)).then_some(i)))
+    NAV.with_borrow(|n| pane_rows(n, cr.bottom, NAVSCROLL.get()).find_map(|(i, it, top)| (y >= top && y < top + nav_h(it) && !namespace::divider(it)).then_some(i)))
 }
 
 #[cfg(test)]

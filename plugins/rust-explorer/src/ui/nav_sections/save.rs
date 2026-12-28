@@ -30,7 +30,11 @@ pub(crate) fn set_save_row(rows: &mut Vec<NavItem>, on: bool) -> bool {
     let find = |rows: &[NavItem], what: &str| rows.iter().position(|it| it.path.as_os_str() == what);
     match (find(rows, SAVENET), on) {
         (None, true) => {
-            let Some(at) = find(rows, MAPDRIVE) else { return false };
+            let at = find(rows, MAPDRIVE).or_else(|| {
+                if !crate::windows11() || section_folded(Section::Network) { return None; }
+                find(rows, crate::NETWORK).map(|i| i + 1)
+            });
+            let Some(at) = at else { return false };
             let title = t!("Сохранить это сетевое место", "Save this network place", ar: "حفظ موقع الشبكة هذا", ja: "このネットワークの場所を保存", pt: "Salvar este local de rede", zh: "保存此网络位置", cs: "Uložit toto síťové umístění", es: "Guardar esta ubicación de red", de: "Diese Netzwerkadresse speichern", fr: "Enregistrer cet emplacement réseau", tr: "Bu ağ konumunu kaydet", tw: "儲存此網路位置", ko: "이 네트워크 위치 저장", uk: "Зберегти це мережеве розташування", pl: "Zapisz to miejsce sieciowe");
             rows.insert(at, NavItem { title: title.into(), path: SAVENET.into(), glyph: "\u{E718}", cap: None, sec: None });
         }

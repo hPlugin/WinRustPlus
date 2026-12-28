@@ -10,7 +10,7 @@ thread_local! {
 
 fn rects(width: i32) -> [(u32, RECT); 3] {
     [(HTMINBUTTON, 3), (HTMAXBUTTON, 2), (HTCLOSE, 1)].map(|(key, n)| {
-        (key, rc(width - sc(46 * n), 0, width - sc(46 * (n - 1)), sc(32)))
+        (key, rc(width - sc(47 * n), 0, width - sc(47 * (n - 1)), sc(32)))
     })
 }
 

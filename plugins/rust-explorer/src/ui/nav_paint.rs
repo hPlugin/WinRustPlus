@@ -9,6 +9,7 @@ use winrust_common::backbuf::BackBuffer;
 use crate::wm::WM_UI;
 
 mod style;
+mod folders;
 pub(crate) mod selection;
 
 pub(crate) unsafe fn paint_nav(hwnd: HWND) {
@@ -36,28 +37,34 @@ pub(crate) unsafe fn paint_nav(hwnd: HWND) {
     let gap = NAVGAP.get().filter(|_| drag_sec.is_some());
     let gap_line = |dc: HDC, y: i32| fill(dc, rc(sc(24), y - sc(1), cr.right - sc(24), y + sc(1)), pal().accent, sc(1));
     let spacing = compact::cur();
-    let right = cr.right - sc(if modern { 6 } else { 8 }) - nav_bar::room(&cr); // where the rows end
+    let right = cr.right - sc(if modern { 2 } else { 8 }) - nav_bar::room(&cr); // where the rows end
     NAV.with_borrow(|n| {
         let here = selection::selected(n, cr.bottom);
         for (i, it, y) in pane_rows(n, cr.bottom, NAVSCROLL.get()) {
-            if this_pc(&it.path) { fill(dc, rc(sc(12), y, cr.right - sc(12), y + 1), pal().line, 0); }
-            if it.path.as_os_str().is_empty() {
+            if !modern && this_pc(&it.path) { fill(dc, rc(sc(12), y, cr.right - sc(12), y + 1), pal().line, 0); }
+            if namespace::divider(it) {
+                let mid = y + nav_h(it) / 2;
+                fill_rect_solid(dc, &rc(sc(10), mid, right - sc(8), mid + 1), mix(listbg(), pal().text, 0.18));
+                continue;
+            }
+            let target = namespace::shell_target(it);
+            if it.path.as_os_str().is_empty() && target.is_none() {
                 paint_heading(dc, it, i, y, right, hot, pin_hot, f_head, f_glyph);
                 continue;
             }
             let hgt = nav_h(it);
-            let r = rc(sc(if modern { 3 } else { 8 }), y, right, y + hgt);
+            let r = rc(sc(if modern { 2 } else { 8 }), y, right, y + hgt);
             let (th, ta) = (hv(5000 + i as i32, hot == i as i32 || (modern && pin_hot && i == HOME_ROW)), hv(6000 + i as i32, here == Some(i)));
             let p = press_t(5000 + i as i32);
             style::highlight(dc, r, th, ta, p);
-            if let Some(section) = it.sec { style::branch(dc, r, section, f_pin); }
+            if let Some(section) = it.sec { style::branch(dc, r, section_folded(section), f_pin, false); }
+            if modern && folders::expandable(it) { style::branch(dc, r, !folders::expanded(n, i), f_pin, true); }
             let label = labels::color(&it.path);
             let inset = if it.glyph == FAVORITE_GLYPH { sc(12) } else { 0 }; // below "Favorites"
-            // a drive shows its own coloured icon, as in Explorer; other rows theirs when that is switched on, else a glyph
             let own = DRIVES.with_borrow(|d| d.iter().find(|d| Path::new(&d.root) == it.path).map(drive_icon));
-            let depth = if modern && own.is_some() && !is_pin(i) { sc(6) } else { 0 };
-            let line = rc(r.left + inset + depth + if modern { sc(14) } else { 0 }, y, r.right, y + sc(spacing.nav_row));
-            let icon = own.unwrap_or_else(|| if inset > 0 { -1 } else { nav_icons::icon(&it.path) });
+            let depth = style::depth(it, own.is_some() && !is_pin(i));
+            let line = rc(r.left + inset + depth + if modern { sc(15) } else { 0 }, y, r.right, y + sc(spacing.nav_row));
+            let icon = own.unwrap_or_else(|| if inset > 0 { -1 } else { nav_icons::icon(target.map_or(it.path.as_path(), Path::new)) });
             let (himl, iw, ih) = if icon >= 0 { *icons.get_or_insert_with(style::icon_metrics) } else { (0, 0, 0) };
             if himl != 0 {
                 ImageList_Draw(himl as _, icon, dc, line.left + sc(25) - iw / 2, (line.top + line.bottom - ih) / 2, ILD_TRANSPARENT);
@@ -69,10 +76,7 @@ pub(crate) unsafe fn paint_nav(hwnd: HWND) {
             SelectObject(dc, f_txt);
             let mut end = r.right - if modern { 0 } else { sc(8) };
             if (modern || own.is_none()) && icon >= 0 && is_pin(i) {
-                // its icon no longer says that it is pinned: a small pin at the end does, as in Explorer
-                SelectObject(dc, f_pin);
-                text(dc, "\u{E840}", rc(end - sc(16), line.top, end, line.bottom), pal().dim, DT_CENTER);
-                SelectObject(dc, f_txt);
+                style::pin_at(dc, line, end, f_pin, f_txt);
                 end -= sc(18);
             }
             if let Some(c) = label.filter(|_| inset == 0) { spot(dc, end - sc(8), (line.top + line.bottom) / 2, c); end -= sc(18); }
@@ -92,7 +96,7 @@ pub(crate) unsafe fn paint_nav(hwnd: HWND) {
     nav_bar::paint(dc, &cr);
     let grip = hv(4999, NAV_DRAG.get().is_some() || NAV_GRIP_HOT.get());
     let gw = if grip > 0.05 { sc(2).max(2) } else { 1 };
-    fill(dc, rc(cr.right - gw, 0, cr.right, cr.bottom), mix(pal().line, pal().accent, grip), 0); // hairline/splitter between the pane and the list
+    fill(dc, rc(cr.right - gw, 0, cr.right, cr.bottom), mix(if modern { mix(listbg(), pal().text, 0.045) } else { pal().line }, pal().accent, grip), 0); // hairline/splitter between the pane and the list
     FRAME.with(|f| f.show(wdc, &cr));
     SelectObject(dc, of);
     if BUSY.get() { winrust_common::frames::next(hwnd, 4); } else { KillTimer(hwnd, 4); }
@@ -132,6 +136,7 @@ pub unsafe extern "system" fn nav_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) 
     let y = ((lp >> 16) & 0xFFFF) as i16 as i32;
     match m {
         super::nav_pins::initial::READY => super::nav_pins::initial::finish(),
+        folders::READY => folders::finish(h),
         WM_PAINT => paint_nav(h),
         WM_ERASEBKGND => return 1,
         WM_SIZE => { InvalidateRect(h, ptr::null(), 0); } // the scrollbar and the drives docked at the bottom depend on the height
@@ -215,7 +220,7 @@ pub unsafe extern "system" fn nav_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) 
                 if let Some((i, path)) = nav_at(y).filter(|(_, p)| !command_row(p)) {
                     let mut at = POINT { x, y };
                     ClientToScreen(h, &mut at);
-                    crate::nav_menu(GetParent(h), path, (FIRST_PIN..FIRST_PIN + PIN_COUNT.get()).contains(&i), i, at);
+                    crate::nav_menu(GetParent(h), path, is_pin(i), i, at);
                 }
             }
         }
@@ -241,10 +246,13 @@ pub unsafe extern "system" fn nav_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) 
             } else if nav_bar::hit(h, x) {
                 nav_bar::press(h, y);
             } else if let Some(i) = nav_row_at(y) {
+                if folders::click(h, i, x) { return 0; }
                 if let Some(sec) = NAV.with_borrow(|n| n.get(i).and_then(|it| style::toggle_at(it, x))) {
                     set_section_folded(sec, !section_folded(sec));
                     NAVHOT.set(-1);
                     nav_refresh();
+                } else if let Some(target) = NAV.with_borrow(|n| n.get(i).and_then(namespace::shell_target)) {
+                    namespace::open(GetParent(h), target);
                 } else {
                     PRESS.set((5000 + i as i32, now()));
                     InvalidateRect(h, ptr::null(), 0);

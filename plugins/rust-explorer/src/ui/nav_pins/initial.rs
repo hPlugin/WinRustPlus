@@ -26,8 +26,8 @@ pub(crate) fn begin(h: HWND) {
         let known = pins::known_folders();
         // Same edit lock as pin/unpin. Import checks for an existing list again under the lock.
         pins::import_explorer_once(&known);
+        let popular = quick_access::frequent(initialized);
         if initialized { unsafe { CoUninitialize() }; }
-        let popular = frequent_folders();
         if sender.send(Initial { known, popular }).is_ok() {
             unsafe { PostMessageW(hwnd as HWND, READY, 0, 0); }
         }
@@ -43,18 +43,8 @@ pub(crate) fn finish() {
     nav_refresh_pins();
 }
 
-fn frequent_folders() -> Vec<PathBuf> {
-    let key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer";
-    if !recent_allowed() || winrust_common::reg::get_dword(key, "ShowFrequent") == Some(0) {
-        return Vec::new();
-    }
-    crate::folders::popular(Path::new("")).into_iter()
-        .filter(|p| p.is_absolute() && p.parent().is_some() && !crate::finding::remote(p) && p.is_dir())
-        .collect()
-}
-
 pub(super) fn append(rows: &mut Vec<NavItem>) {
-    if !crate::windows11() || !recent_allowed() { return; }
+    if !crate::windows11() || !quick_access::allowed() { return; }
     let cloud = env::var_os("OneDrive").map(PathBuf::from);
     POPULAR.with_borrow(|popular| append_distinct(rows, popular, cloud.as_deref()));
 }

@@ -22,9 +22,11 @@ pub(super) fn selected(rows: &[NavItem], height: i32) -> Option<usize> {
             let modern = crate::windows11();
             let index = locate(rows, folder, modern);
             if let Some(i) = index.filter(|_| modern && height > 0) {
-                let top = sc(8) + rows[..i].iter().map(nav_h).sum::<i32>();
+                let top = nav_top() + rows[..i].iter().map(nav_h).sum::<i32>();
                 let bottom = top + nav_h(&rows[i]);
-                NAVSCROLL.set(reveal(NAVSCROLL.get(), height, top, bottom));
+                let context = rows.iter().skip(i + 1).take(2).map(nav_h).sum::<i32>();
+                let end = if bottom > height && bottom - top + context <= height { bottom + context } else { bottom };
+                NAVSCROLL.set(reveal(NAVSCROLL.get(), height, top, end));
             }
             *last = Some(Selection { folder: folder.into(), index });
             index

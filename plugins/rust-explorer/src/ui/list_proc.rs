@@ -196,7 +196,8 @@ pub(crate) unsafe extern "system" fn list_sub(h: HWND, m: u32, wp: WPARAM, lp: L
                     CDRF_DODEFAULT as isize
                 }
                 CDDS_ITEMPREPAINT => {
-                    let (dc, r, i) = (nm.hdc, nm.rc, nm.dwItemSpec);
+                    let (dc, mut r, i) = (nm.hdc, nm.rc, nm.dwItemSpec);
+                    if modern { r.bottom = r.bottom.min(r.top + sc(26)); }
                     let over = modern && nm.uItemState & CDIS_HOT != 0;
                     fill_rect_solid(dc, &r, if over { card_bg(false, true, false) } else { ground });
                     let mut client = RECT::default();
@@ -219,13 +220,13 @@ pub(crate) unsafe extern "system" fn list_sub(h: HWND, m: u32, wp: WPARAM, lp: L
                     SetBkMode(dc, TRANSPARENT as i32);
                     let all = if i == 0 { checks::all_box(r) } else { None };
                     if let Some(b) = all { checks::draw(dc, b, checks::all_marked(h)); }
-                    let inset = if modern && i == 0 { 29 } else if modern { 6 } else { CELL_LEFT };
+                    let inset = if modern && i == 0 { 30 } else if modern { 5 } else { CELL_LEFT };
                     let left = all.map_or(r.left + sc(inset), |b| b.right + sc(8));
-                    text(dc, &format!("{}{arrow}", wstr(buf.as_ptr())), rc(left, r.top, r.right - if i == 3 { size_inset() } else { sc(HEADER_RIGHT) }, r.bottom), if sorted && !modern { pal().text } else { pal().dim }, if i == 3 && !modern { DT_RIGHT } else { DT_LEFT });
+                    text(dc, &format!("{}{arrow}", wstr(buf.as_ptr())), rc(left, r.top, r.right - if i == 3 { size_inset() } else { sc(HEADER_RIGHT) }, r.bottom), if modern { details_metrics::header_ink() } else if sorted { pal().text } else { pal().dim }, if i == 3 && !modern { DT_RIGHT } else { DT_LEFT });
                     if modern && sorted && r.right - r.left > sc(24) {
                         SelectObject(dc, kept_font(8, 400, winrust_common::style::icon_face()) as HFONT);
                         let glyph = if SORT_ASC.load(Relaxed) { "\u{E70E}" } else { "\u{E70D}" };
-                        text(dc, glyph, rc(r.left, r.top, r.right, r.top + sc(7)), pal().dim, DT_CENTER);
+                        text(dc, glyph, rc(r.left + if i == 0 { sc(24) } else { 0 }, r.top, r.right, r.top + sc(7)), pal().dim, DT_CENTER);
                     }
                     SelectObject(dc, of);
                     CDRF_SKIPDEFAULT as isize

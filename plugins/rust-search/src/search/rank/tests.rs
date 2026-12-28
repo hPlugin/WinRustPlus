@@ -144,3 +144,33 @@ fn compare_ranked_search() {
         println!("{text}: baseline {:?}, optimized {:?}", times[0][5], times[1][5]);
     }
 }
+
+#[test]
+#[ignore = "timing only, run in release mode"]
+fn compare_ranked_search_sequences() {
+    let mut idx = sample(250_000);
+    for requests in [
+        ["report", "page:2 report", "page:3 report", "page:4 report"],
+        ["report-212", "report-2125", "report-21256", "report-212564"],
+    ] {
+        let terms = requests.map(crate::split_terms);
+        let mut run = |reuse: bool| {
+            idx.cached = None;
+            terms.each_ref().map(|query| {
+                if reuse { render_cached(&mut idx, 'C', query, &[]) }
+                else { render(&idx, 'C', query, &[]) }
+            })
+        };
+        assert_eq!(run(false), run(true));
+        let mut times = [Vec::new(), Vec::new()];
+        for round in 0..11 {
+            for mode in [round % 2, 1 - round % 2] {
+                let t = Instant::now();
+                black_box(run(mode == 1));
+                times[mode].push(t.elapsed().as_micros());
+            }
+        }
+        for group in &mut times { group.sort_unstable(); }
+        println!("sequence {}: scan_us={} reuse_us={}", requests[0], times[0][5], times[1][5]);
+    }
+}

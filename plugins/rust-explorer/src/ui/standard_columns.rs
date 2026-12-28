@@ -14,7 +14,7 @@ pub(super) fn name_limit() -> i32 { NAME_WIDTH.get() }
 
 fn initial(old: [i32; 3], keep: bool) -> ([i32; 3], [i32; 3]) {
     let min = [112, 64, 68].map(sc);
-    let mut want = [144, 120, 84].map(sc);
+    let mut want = [144, 120, 80].map(sc);
     if keep {
         for k in 0..3 {
             if old[k] > 0 { want[k] = old[k].max(min[k]); }
@@ -59,7 +59,7 @@ mod tests {
             let custom = [sc(139), sc(108), sc(93)];
             assert_eq!(initial(custom, true).0, custom);
             let (want, min) = initial(custom, false);
-            assert_eq!(want, [144, 120, 84].map(sc));
+            assert_eq!(want, [144, 120, 80].map(sc));
             for available in 0..sc(1500) {
                 let mut widths = column_widths(available, want, min, sc(200), [2, 0, 1]);
                 widths[0] = widths[0].min(sc(272));

@@ -1,16 +1,13 @@
 //! Count every match but keep only the prefix that can affect the requested block.
 use super::*;
+use crate::index::QueryHit as Hit;
+mod cache;
+pub(super) use cache::cached_page;
 
 const BLOCK: usize = 10 * SHOW;
 
 // The lowercased stem is at most 12 bytes per input character (three UTF-8 code points).
 // A stored name spans at most u16::MAX bytes, leaving the high bits free for the tie-breakers.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-struct Hit {
-    order: u32,
-    rec: u32,
-}
-
 impl Hit {
     fn new((launch, rank, len): (u8, u8, usize), rec: u32) -> Self {
         debug_assert!(len < 1 << 29 && rank <= 2 && launch <= 1);
@@ -80,7 +77,15 @@ fn ranked(idx: &Index, drive: char, hits: &[Hit], skip: usize) -> Vec<String> {
 }
 
 pub(super) fn page(idx: &Index, drive: char, terms: &[String], rules: &[Exclude], offset: usize) -> (Vec<String>, usize) {
-    if terms.is_empty() { return (Vec::new(), 0); }
+    let (hits, total) = collect(idx, drive, terms, rules, offset);
+    let paths = if offset < total { ranked(idx, drive, &hits, offset % BLOCK) } else { Vec::new() };
+    (paths, total)
+}
+
+fn collect(idx: &Index, drive: char, terms: &[String], rules: &[Exclude], offset: usize) -> (Vec<Hit>, usize) {
+    if terms.is_empty() || rules.iter().any(|r| r.hides_drive(drive)) {
+        return (Vec::new(), 0);
+    }
     let start = offset / BLOCK * BLOCK;
     // Enormous page numbers must not reserve memory or overflow before the real count is known.
     let limit = start.saturating_add(BLOCK).min(idx.len().max(1));
@@ -101,7 +106,10 @@ pub(super) fn page(idx: &Index, drive: char, terms: &[String], rules: &[Exclude]
     if start > 0 { hits.select_nth_unstable(start); }
     let block = &mut hits[start..];
     if block.len() > BLOCK { block.select_nth_unstable(BLOCK); }
-    (ranked(idx, drive, &block[..BLOCK.min(block.len())], offset - start), total)
+    let n = BLOCK.min(block.len());
+    if start > 0 { hits.copy_within(start..start + n, 0); }
+    hits.truncate(n);
+    (hits, total)
 }
 
 #[cfg(test)]

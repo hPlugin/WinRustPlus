@@ -63,6 +63,12 @@ pub(crate) unsafe fn pass_to_frame(chrome: HWND, lp: LPARAM) -> bool {
 }
 
 pub(crate) unsafe fn message(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
+    if matches!(msg, WM_SETTINGCHANGE | WM_THEMECHANGED) {
+        CONTRAST.set(winrust_common::style::high_contrast());
+    }
+    if msg == crate::wm::WM_CLIPCUE || (msg == WM_ACTIVATE && wp & 0xffff != WA_INACTIVE as usize) {
+        commands::clipboard_changed();
+    }
     if msg == WM_STYLECHANGED && wp as i32 == GWL_STYLE {
         // F11 removes the caption. Keep the tabs but detach the frame until F11 again.
         FULL_SCREEN.set(GetWindowLongW(h, GWL_STYLE) as u32 & WS_CAPTION == 0);
@@ -84,7 +90,7 @@ pub(crate) unsafe fn message(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Optio
 }
 
 pub(crate) fn background() -> u32 {
-    mix(pal().bg, pal().text, 0.046)
+    light_surface(232, mix(pal().bg, pal().text, 0.046))
 }
 
 /// Only the stock icon is needed. Never open a tab path on the paint thread.

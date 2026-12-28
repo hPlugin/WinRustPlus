@@ -213,7 +213,7 @@ pub(crate) unsafe fn move_margin_drag(h: HWND, pt: POINT) {
         let (left, right) = (sc(CARD_X), fitted::rows_right(h, cr.right) - sc(CARD_X));
         let x_hit = new_r.left < right && new_r.right > left;
         if x_hit {
-            let row_h = sc(compact::cur().details_row_h).max(1);
+            let row_h = details_pitch().max(1);
             let top_idx = (SendMessageW(h, LVM_GETTOPINDEX, 0, 0) as i32).max(0);
             let mut tr = RECT { left: LVIR_BOUNDS as i32, ..std::mem::zeroed() };
             let top_top = if SendMessageW(h, LVM_GETITEMRECT, top_idx as usize, &mut tr as *mut _ as isize) != 0 { tr.top } else {

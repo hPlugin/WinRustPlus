@@ -3,6 +3,22 @@ use super::*;
 
 const GRAIN: usize = 4096;
 
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct QueryHit {
+    pub(crate) order: u32,
+    pub(crate) rec: u32,
+}
+
+/// Only the last candidate block survives between service requests. Never written to disk.
+pub(crate) struct QueryBlock {
+    pub(crate) drive: char,
+    pub(crate) rules: Vec<(Option<char>, Vec<String>)>,
+    pub(crate) terms: Vec<String>,
+    pub(crate) start: usize,
+    pub(crate) hits: Box<[QueryHit]>,
+    pub(crate) total: usize,
+}
+
 impl Index {
     /// Each worker owns its result and can discard irrelevant candidates during the scan.
     pub(crate) fn par_fold<T: Default + Send>(&self, visit: impl Fn(&mut T, u32, &str) + Sync) -> Vec<T> {

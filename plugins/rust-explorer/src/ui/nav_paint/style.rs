@@ -13,7 +13,7 @@ pub(super) unsafe fn background(dc: HDC, area: RECT) {
 pub(super) unsafe fn highlight(dc: HDC, r: RECT, hover: f32, active: f32, pressed: f32) {
     if hover.max(active) <= 0.01 && pressed <= 0.0 { return; }
     if crate::windows11() {
-        let opacity = (0.055 * hover + 0.14 * active + 0.06 * pressed).min(0.23);
+        let opacity = (0.055 * hover + 0.17 * active + 0.06 * pressed).min(0.23);
         let shade = mix(listbg(), pal().text, opacity);
         fill_rect_solid(dc, &r, shade);
         if active > 0.9 {
@@ -56,10 +56,41 @@ pub(super) fn toggle_at(row: &NavItem, x: i32) -> Option<Section> {
     row.sec.filter(|_| row.path.as_os_str().is_empty() || x < sc(31))
 }
 
-pub(super) unsafe fn branch(dc: HDC, area: RECT, section: Section, glyph: HFONT) {
+pub(super) unsafe fn branch(dc: HDC, area: RECT, folded: bool, glyph: HFONT, drive: bool) {
     SelectObject(dc, glyph);
-    let icon = if section_folded(section) { "\u{E76C}" } else { "\u{E70D}" };
-    text(dc, icon, rc(sc(8), area.top, sc(26), area.bottom), pal().dim, DT_CENTER);
+    let icon = if folded { "\u{E76C}" } else { "\u{E70D}" };
+    let center = sc(if drive { 26 } else { 17 });
+    let ink = if folded { pal().dim } else { pal().text };
+    text(dc, icon, rc(center - sc(9), area.top, center + sc(9), area.bottom), ink, DT_CENTER);
+}
+
+pub(super) unsafe fn pin(dc: HDC, x: i32, y: i32) {
+    let points = [(-5,5), (-2,1), (-4,-1), (-1,-2), (0,-4), (1,-5), (5,-1),
+        (4,0), (2,1), (1,4), (-1,2)].map(|(dx,dy)| POINT { x: x + sc(dx), y: y + sc(dy) });
+    let brush = SelectObject(dc, GetStockObject(DC_BRUSH));
+    let pen = SelectObject(dc, GetStockObject(NULL_PEN));
+    let color = SetDCBrushColor(dc, mix(listbg(), pal().dim, 0.72));
+    Polygon(dc, points.as_ptr(), points.len() as i32);
+    SetDCBrushColor(dc, color);
+    SelectObject(dc, pen);
+    SelectObject(dc, brush);
+}
+
+pub(super) fn depth(row: &NavItem, drive: bool) -> i32 {
+    if !crate::windows11() { return 0; }
+    if folders::child(row) { return sc(16); }
+    if drive || (row.sec.is_none() && (crate::is_network(&row.path) || row.path.starts_with(r"\\wsl.localhost\"))) { return sc(8); }
+    0
+}
+
+pub(super) unsafe fn pin_at(dc: HDC, line: RECT, end: i32, f_pin: HFONT, f_txt: HFONT) {
+    if crate::windows11() {
+        pin(dc, end - sc(8), (line.top + line.bottom) / 2);
+    } else {
+        SelectObject(dc, f_pin);
+        text(dc, "\u{E840}", rc(end - sc(16), line.top, end, line.bottom), pal().dim, DT_CENTER);
+        SelectObject(dc, f_txt);
+    }
 }
 
 #[test]

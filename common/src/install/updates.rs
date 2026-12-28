@@ -3,7 +3,7 @@ use super::write_update_state;
 use crate::{t, tf};
 
 /// WinRust+ is distributed as source until it has its own signed release channel.
-pub const RELEASE_BASE: &str = "https://github.com/2twofactorauth3-star/WinRustPlus/releases";
+pub const RELEASE_BASE: &str = "https://github.com/hPlugin/WinRustPlus/releases";
 pub const RELEASES_FIT_CPU: bool = false;
 
 pub fn no_release_for_cpu() -> String {

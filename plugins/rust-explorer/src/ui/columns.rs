@@ -7,11 +7,12 @@ pub(crate) const CELL_LEFT: i32 = 10;
 pub(crate) const CELL_RIGHT: i32 = 8;
 pub(crate) const HEADER_RIGHT: i32 = 12;
 const SIZE_GAP: i32 = 10;
+fn size_gap() -> i32 { if standard_columns::standard() { sc(2) } else { sc(SIZE_GAP) } }
 
-pub(crate) fn size_inset() -> i32 { sc(CARD_X) + sc(SIZE_GAP) }
+pub(crate) fn size_inset() -> i32 { sc(CARD_X) + size_gap() }
 
 pub(crate) fn size_cell(pill: RECT, column_width: i32) -> RECT {
-    let edge = pill.right - sc(SIZE_GAP);
+    let edge = pill.right - size_gap();
     let room = (column_width - sc(CELL_LEFT) - size_inset()).max(0);
     rc((edge - room).max(pill.left), pill.top, edge, pill.bottom)
 }

@@ -142,7 +142,7 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
             let cx = (t.left + t.right) / 2;
             fill(dc, rc(cx - half, t.bottom - sc(3), cx + half, t.bottom), mix(pal().active, pal().accent, ta), sc(3));
         }
-        let caption = if modern_tabs && on { kept_font(13, 600, ui_face()) as HFONT } else { f_txt };
+        let caption = if modern_tabs && on { kept_font(12, 500, ui_face()) as HFONT } else { f_txt };
         SelectObject(dc, caption);
         let close = if modern_tabs || labels.len() > 1 { l.close[i] } else { RECT::default() };
         let (mut text_r, has_spot) = tab_caption(*t, close, colors[i].is_some());
@@ -287,9 +287,10 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
         CRUMBS.set(crumbs);
     }
 
-    fill(dc, rc(0, cr.bottom - 1, cr.right, cr.bottom), pal().line, 0); // hairline under the chrome
+    fill(dc, rc(0, cr.bottom - 1, cr.right, cr.bottom), if modern { fluent::separator_color() } else { pal().line }, 0); // hairline under the chrome
     if modern_tabs { fluent::title::paint(dc, hwnd, cr.right); }
-    FRAME.with(|f| f.show(wdc, &cr));
+    let dirty = ps.rcPaint;
+    BitBlt(wdc, dirty.left, dirty.top, dirty.right - dirty.left, dirty.bottom - dirty.top, dc, dirty.left, dirty.top, SRCCOPY);
     SelectObject(dc, of);
     if BUSY.get() { winrust_common::frames::next(hwnd, 4); } else { KillTimer(hwnd, 4); }
     EndPaint(hwnd, &ps);

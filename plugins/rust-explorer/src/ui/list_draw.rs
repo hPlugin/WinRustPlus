@@ -5,6 +5,7 @@ use windows_sys::Win32::{UI::Input::KeyboardAndMouse::{GetFocus}};
 use winrust_common::{lang, Lang, t, tf};
 
 mod appearance;
+mod cells;
 
 /// Today's and yesterday's local date texts, the days `friendly_date_in` names. Made once for a batch of rows, so a
 /// batch converts each row's time once instead of three times.
@@ -241,6 +242,7 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
             let hot = ROWHOT.get() == i as isize;
             let modern = crate::windows11();
             let focus = sel && GetFocus() == list;
+            let (primary, dim) = cells::ink(modern, sel);
             let spacing = compact::cur();
             let pill = rc(sc(CARD_X), r.top + sc(spacing.card_top), right - sc(CARD_X), r.bottom - sc(spacing.card_bottom));
             let bg = card_bg(sel, hot, focus);
@@ -270,15 +272,22 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 fill(dc, rc(frame.left + 1, frame.top + 1, frame.right - 1, frame.bottom - 1), self::pill(), sc(4));
                 fill(dc, rc(frame.left + 1, frame.bottom - sc(2), frame.right - 1, frame.bottom), pal().accent, sc(2));
             } else if seen(rc(x[0], r.top, x[1], r.bottom)) {
-                let shown = row_title(&name, drives);
-                text(dc, &shown, rc(x[0] + icon_x() + iw + name_gap(), pill.top, x[1] - sc(8), pill.bottom), pal().text, DT_LEFT);
+                let area = rc(x[0] + icon_x() + iw + name_gap(), pill.top, x[1] - sc(8), pill.bottom);
+                cells::show_title(&name, drives, |s| text(dc, s, area, primary, DT_LEFT));
             }
             SelectObject(dc, f_det as HFONT);
-            let dim = if sel { mix(pal().dim, pal().text, 0.45) } else { pal().dim };
-            let inset = sc(if modern { 6 } else { CELL_LEFT });
+            let inset = sc(if modern { 5 } else { CELL_LEFT });
             if seen(rc(x[1], r.top, x[2], r.bottom)) {
-                let details = if drives { drive_text(&name, 1) } else { friendly_date(time) };
-                text(dc, &details, rc(x[1] + inset, pill.top, x[2] - sc(CELL_RIGHT), pill.bottom), dim, DT_LEFT);
+                let area = rc(x[1] + inset, pill.top, x[2] - sc(CELL_RIGHT), pill.bottom);
+                let paint = |value: &str| text(dc, value, area, dim, DT_LEFT);
+                let details = if drives {
+                    let free = drive_text(&name, 1);
+                    paint(&free);
+                    free
+                } else {
+                    cells::with_date(time, paint);
+                    String::new()
+                };
                 if let Some(cap) = if drives { drive_info(&name).and_then(|d| d.2) } else { None } {
                     // how full the drive is, right of its free space; a column too narrow for both keeps the number
                     let (right, mid) = (x[2] - sc(10), (pill.top + pill.bottom) / 2);

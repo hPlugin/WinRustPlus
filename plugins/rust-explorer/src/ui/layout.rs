@@ -41,7 +41,7 @@ pub(crate) fn new_button_w() -> i32 {
 fn separate_address(cw: i32) -> bool { cw < sc(1100) }
 
 pub(crate) fn chrome_height(cw: i32) -> i32 {
-    if fluent::active(cw) { return sc(134); }
+    if fluent::active(cw) { return sc(136); }
     sc(CHROME_H) + if separate_address(cw) { sc(44) } else { 0 }
 }
 

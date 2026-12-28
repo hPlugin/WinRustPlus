@@ -79,6 +79,14 @@ pub(crate) fn query_page(idx: &Index, drive: char, terms: &[String], rules: &[Ex
 pub(crate) const JUNK: [&str; 2] = ["\\winsxs\\", "\\windowsapps\\"];
 
 pub(crate) fn render(idx: &Index, drive: char, terms: &[String], rules: &[Exclude]) -> String {
+    reply(terms, |words, offset| query_page(idx, drive, words, rules, offset))
+}
+
+pub(crate) fn render_cached(idx: &mut Index, drive: char, terms: &[String], rules: &[Exclude]) -> String {
+    reply(terms, |words, offset| rank::cached_page(idx, drive, words, rules, offset))
+}
+
+fn reply(terms: &[String], run: impl FnOnce(&[String], usize) -> (Vec<String>, usize)) -> String {
     // A colon cannot occur in a Windows file name. Keep the existing line protocol and exclusions.
     let (offset, terms) = match terms.first().and_then(|t| t.strip_prefix("page:")) {
         Some(n) => {
@@ -89,7 +97,7 @@ pub(crate) fn render(idx: &Index, drive: char, terms: &[String], rules: &[Exclud
         None => (0, terms),
     };
     if terms.is_empty() { return String::new(); }
-    let (paths, total) = query_page(idx, drive, terms, rules, offset);
+    let (paths, total) = run(terms, offset);
     use std::fmt::Write as _;
     let remaining = total.saturating_sub(offset + paths.len());
     let bytes = paths.iter().map(|p| p.len() + 1).sum::<usize>();

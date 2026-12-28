@@ -148,7 +148,7 @@ fn answer(pipe: HANDLE, drive: char, idx: &Mutex<Shared>) -> ! {
                 // a query that panics gets no answer, the pipe goes on to the next one
                 let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match list {
                     Some(l) => Some(list_files(&lock(idx).idx, drive, l, &rules)),
-                    None => (!terms.is_empty()).then(|| render(&lock(idx).idx, drive, &terms, &rules)),
+                    None => (!terms.is_empty()).then(|| render_cached(&mut lock(idx).idx, drive, &terms, &rules)),
                 })).ok().flatten();
                 if let Some(out) = out {
                     // sync_all is FlushFileBuffers: wait until the client has read the reply
