@@ -278,7 +278,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
             winrust_common::touch::WM_GESTURE if !desk() => events::on_gesture(h, m, wp, lp),
             // a left press in the list margins starts the drag in the list, like a drag inside the list
             WM_LBUTTONDOWN if !desk() => {
-                if ui::forward_margin_press(h, wp, lp) { 0 } else { DefWindowProcW(h, m, wp, lp) }
+                if ui::status_views::press(h, lp) || ui::forward_margin_press(h, wp, lp) { 0 } else { DefWindowProcW(h, m, wp, lp) }
             }
             // the list margins belong to the window, not the list: right-clicking them opens the folder's own menu
             WM_RBUTTONUP if !desk() => {

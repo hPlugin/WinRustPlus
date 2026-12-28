@@ -107,15 +107,22 @@ pub unsafe fn paint_status(h: HWND) {
             t!("Тип", "Type", ar: "النوع", ja: "種類", pt: "Tipo", zh: "类型", es: "Tipo", de: "Typ", tr: "Tür", tw: "類型", ko: "유형", uk: "Тип", pl: "Typ"),
             t!("Размер", "Size", ar: "الحجم", ja: "サイズ", pt: "Tamanho", zh: "大小", es: "Tamaño", de: "Größe", fr: "Taille", tr: "Boyut", tw: "大小", ko: "크기", uk: "Розмір", pl: "Rozmiar"),
         ][SORT_COL.load(Relaxed).min(3)];
-        let right = format!("{by} {}", if SORT_ASC.load(Relaxed) { "\u{2191}" } else { "\u{2193}" });
+        let right = if modern || drives { String::new() } else { format!("{by} {}", if SORT_ASC.load(Relaxed) { "\u{2191}" } else { "\u{2193}" }) };
         let f = kept_font(12, 400, if modern { "Segoe UI" } else { ui_face() }) as HFONT;
         let of = SelectObject(dc, f);
         SetBkMode(dc, TRANSPARENT as i32);
         let edge = strip.right - sc(14);
-        let right_start = if drives { edge } else { (edge - label_width(dc, &right) - sc(14)).max(edge / 2) };
+        let right_start = if modern {
+            let thumbs = ST.with_borrow(|st| st.thumbs);
+            status_views::paint(dc, strip, thumbs)
+        } else if drives {
+            edge
+        } else {
+            (edge - label_width(dc, &right) - sc(14)).max(edge / 2)
+        };
         let ink = if modern { mix(pal().dim, pal().text, 0.6) } else { pal().dim };
         text(dc, &left, rc(strip.left + sc(14), strip.top, right_start, strip.bottom), ink, DT_LEFT);
-        if !drives {
+        if !modern && !drives {
             text(dc, &right, rc(right_start, strip.top, edge, strip.bottom), pal().dim, DT_RIGHT);
         }
         SelectObject(dc, of);

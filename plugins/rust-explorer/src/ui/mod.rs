@@ -25,6 +25,7 @@ mod tab_bar;
 mod layout;
 mod paint;
 mod status;
+pub(crate) mod status_views;
 mod tips;
 mod chrome;
 mod nav_pins;

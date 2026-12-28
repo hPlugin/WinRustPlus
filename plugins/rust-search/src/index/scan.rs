@@ -51,6 +51,7 @@ impl Index {
     }
 
     /// Keep slot order, starting with the first worker's allocation instead of growing a fresh vector.
+    #[cfg(test)]
     pub(crate) fn par_filter_map<T: Send>(&self, f: impl Fn(u32, &str) -> Option<T> + Sync) -> Vec<T> {
         let mut chunks = self.par_fold(|out: &mut Vec<T>, rec, name| {
             if let Some(value) = f(rec, name) { out.push(value); }
