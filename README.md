@@ -4,7 +4,7 @@
 
 An independent fork of [HuhDept/WinRust](https://github.com/HuhDept/WinRust) for Windows 10 and 11. It includes a Rust file manager, search service, taskbar, Task Manager and other shell components.
 
-**[Download WinRust+ 0.9.2 for Windows x64](https://github.com/2twofactorauth3-star/WinRustPlus/releases/download/v0.9.2/WinRustPlus-0.9.2-x64.exe)** · [Checksums, licenses and release notes](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v0.9.2)
+**[Download WinRust+ 1.0.0 for Windows x64](https://github.com/2twofactorauth3-star/WinRustPlus/releases/download/v1.0.0/WinRustPlus-1.0.0-x64.exe)** · [Checksums, licenses and release notes](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.0.0)
 
 This experimental installer is unsigned and requires administrator approval. Check that the original WinRust is not installed first.
 
@@ -15,6 +15,12 @@ This experimental installer is unsigned and requires administrator approval. Che
 3. Launch **WinRust Explorer** from Start. The defaults keep Windows Explorer and Windows Search available.
 
 Desktop and taskbar replacements are optional. Remove WinRust+ from Windows Settings → Apps → Installed apps.
+
+## Folder handling in 1.0
+
+Open **File manager → Settings** using the gear in the installer. Choose **Windows 11 style** or **Classic WinRust+**. The optional folder checkbox starts unchecked. It makes WinRust+ the default for folders and drives for the current Windows user. Leave the separate **Explorer replacement** and **Taskbar** components off to keep the Windows desktop. If upgrading from 0.9.2, update installed components first.
+
+Choose **Restore Windows Explorer** in the gear dialog or **WinRust Settings → WinRust Updates → File manager and Explorer restore**. Uninstalling the file manager also restores previous defaults. System dialogs, virtual folders, Win+E and direct calls to `explorer.exe` may still use the native interface.
 
 ## What changed
 
