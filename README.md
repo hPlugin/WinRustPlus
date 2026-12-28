@@ -4,7 +4,7 @@
 
 An independent fork of [HuhDept/WinRust](https://github.com/HuhDept/WinRust) for Windows 10 and 11. It includes a Rust file manager, search service, taskbar, Task Manager and other shell components.
 
-**[Download WinRust+ 1.0.0 for Windows x64](https://github.com/2twofactorauth3-star/WinRustPlus/releases/download/v1.0.0/WinRustPlus-1.0.0-x64.exe)** · [Checksums, licenses and release notes](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.0.0)
+**[Download WinRust+ 1.1.0 for Windows x64](https://github.com/2twofactorauth3-star/WinRustPlus/releases/download/v1.1.0/WinRustPlus-1.1.0-x64.exe)** · [Checksums, licenses and release notes](https://github.com/2twofactorauth3-star/WinRustPlus/releases/tag/v1.1.0)
 
 This experimental installer is unsigned and requires administrator approval. Check that the original WinRust is not installed first.
 
@@ -16,13 +16,19 @@ This experimental installer is unsigned and requires administrator approval. Che
 
 Desktop and taskbar replacements are optional. Remove WinRust+ from Windows Settings → Apps → Installed apps.
 
-## Folder handling in 1.0
+## New in 1.1
+
+The Windows 11 view combines tabs with window controls and adds Sort and Share to the command bar. The two status bar buttons switch between Details and Large icons. It reuses address measurements and prefetched sort keys. The file list uses 30 DIP rows and follows the Windows hidden files setting until the user chooses their own preference.
+
+Search now bounds candidate memory for the first ten pages and shares a single scan across ordinary records and hard links. [Search benchmarks in Russian](docs/performance-1.1.md).
+
+## Folder handling
 
 Open **File manager → Settings** using the gear in the installer. Choose **Windows 11 style** or **Classic WinRust+**. The optional folder checkbox starts unchecked. It makes WinRust+ the default for folders and drives for the current Windows user. Leave the separate **Explorer replacement** and **Taskbar** components off to keep the Windows desktop. If upgrading from 0.9.2, update installed components first.
 
 Choose **Restore Windows Explorer** in the gear dialog or **WinRust Settings → WinRust Updates → File manager and Explorer restore**. Uninstalling the file manager also restores previous defaults. System dialogs, virtual folders, Win+E and direct calls to `explorer.exe` may still use the native interface.
 
-## What changed
+## Changes in 0.9.2
 
 Version 0.9.2 restores NTFS snapshots with fewer copies and uses AVX2 on supported x64 systems for long ASCII names. The file manager prepares sort keys for frequent folders, batches updates to visible rows and adjusts the thumbnail cache and copy workers to available resources. [Performance tests and scope in Russian](docs/performance-0.9.2.md).
 
