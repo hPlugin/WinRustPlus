@@ -147,8 +147,8 @@ pub unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> L
             let k = if k == MORE { overflow(GetParent(h), &l) } else { k };
             if k == 0 { return 0; } // dismissed the overflow menu
             let (act, idx) = match k {
-                SORT_FILES => (30, 0),
-                SHARE_FILES => (31, 0),
+                SORT_FILES => (fluent::SORT_ACTION, 0),
+                SHARE_FILES => (fluent::SHARE_ACTION, 0),
                 k if (CMD..CMD_END).contains(&k) => (k as usize - CMD as usize + 10, 0), NEW => (24, 0), BACK => (4, 0), FWD => (5, 0), UP => (6, 0), RELOAD => (7, 0), SEARCH => (9, 0), VIEW => (8, 0), MORE => (23, 0), SCOPE => (25, 0), SIDE => (26, 0), PLUS => (3, 0),
                 k if (CLOSE..CRUMB).contains(&k) => (2, (k - CLOSE) as isize),
                 k if (TAB..CLOSE).contains(&k) => (if m == WM_MBUTTONDOWN { 2 } else { 1 }, (k - TAB) as isize), // middle click on a tab closes it

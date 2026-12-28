@@ -1,5 +1,8 @@
 use super::*;
 
+pub(crate) const SORT_ACTION: usize = 32;
+pub(crate) const SHARE_ACTION: usize = 33;
+
 mod commands;
 mod actions;
 pub(crate) use actions::{sort_menu, share_menu};

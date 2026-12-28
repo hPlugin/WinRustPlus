@@ -43,7 +43,7 @@ pub(crate) use select::{chosen, rename_row, small_columns};
 pub(super) use winrust_common::files::name_key;
 
 /// Sorts by a key made once per item; equal ones keep their order, both ways.
-pub(super) fn sort_by<T, K: Ord>(v: &mut [T], asc: bool, key: impl Fn(&T) -> K) {
+pub(super) fn sort_by<T, K: Ord>(v: &mut [T], asc: bool, mut key: impl FnMut(&T) -> K) {
     if asc { v.sort_by_cached_key(key) } else { v.sort_by_cached_key(|x| std::cmp::Reverse(key(x))) }
 }
 
