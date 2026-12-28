@@ -228,7 +228,7 @@ pub unsafe fn end_rename(list: HWND) {
     if prev >= 0 { redraw_row(list, prev); }
 }
 
-pub(crate) fn name_gap() -> i32 { sc(if crate::windows11() { 3 } else { 12 }) }
+pub(crate) fn name_gap() -> i32 { sc(if crate::windows11() { 4 } else { 12 }) }
 
 pub(crate) fn list_fonts() -> (isize, isize) {
     if FONTS.get().0 == 0 {

@@ -69,7 +69,12 @@ pub(super) unsafe fn pin(dc: HDC, x: i32, y: i32) {
         (4,0), (2,1), (1,4), (-1,2)].map(|(dx,dy)| POINT { x: x + sc(dx), y: y + sc(dy) });
     let brush = SelectObject(dc, GetStockObject(DC_BRUSH));
     let pen = SelectObject(dc, GetStockObject(NULL_PEN));
-    let color = SetDCBrushColor(dc, mix(listbg(), pal().dim, 0.72));
+    let ink = if winrust_common::style::style().light() {
+        winrust_common::style::rgb(148, 159, 165)
+    } else {
+        mix(listbg(), pal().dim, 0.72)
+    };
+    let color = SetDCBrushColor(dc, ink);
     Polygon(dc, points.as_ptr(), points.len() as i32);
     SetDCBrushColor(dc, color);
     SelectObject(dc, pen);

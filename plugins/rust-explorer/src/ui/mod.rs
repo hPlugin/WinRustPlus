@@ -234,7 +234,7 @@ pub fn set_dpi(dpi: u32) {
 
 pub fn sc(v: i32) -> i32 { (v as f32 * SCALE.get()).round() as i32 }
 /// The gap between the navigation pane and the file list, in pixels.
-pub(crate) fn list_margin() -> i32 { sc(if crate::windows11() { 4 } else { LIST_MARGIN }) }
+pub(crate) fn list_margin() -> i32 { sc(if crate::windows11() { 3 } else { LIST_MARGIN }) }
 /// The window's DPI scale factor (1.0 at 96 DPI).
 pub(crate) fn scale() -> f32 { SCALE.get() }
 

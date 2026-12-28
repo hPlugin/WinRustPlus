@@ -265,6 +265,9 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
             let (f_name, f_det) = list_fonts();
             SetBkMode(dc, TRANSPARENT as i32);
             let of = SelectObject(dc, f_name as HFONT);
+            // Center the glyph baseline independently of the icon and selection bounds.
+            let baseline = i32::from(modern);
+            let pill = rc(pill.left, pill.top + baseline, pill.right, pill.bottom + baseline);
             if EDIT_ROW.get() == i as isize {
                 let er = EDIT_RECT.get();
                 let frame = rc(er.left - sc(5), er.top - sc(3), er.right + sc(5), er.bottom + sc(3));
@@ -276,7 +279,7 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 cells::show_title(&name, drives, |s| text(dc, s, area, primary, DT_LEFT));
             }
             SelectObject(dc, f_det as HFONT);
-            let inset = sc(if modern { 5 } else { CELL_LEFT });
+            let inset = if modern { sc(6) - 1 } else { sc(CELL_LEFT) };
             if seen(rc(x[1], r.top, x[2], r.bottom)) {
                 let area = rc(x[1] + inset, pill.top, x[2] - sc(CELL_RIGHT), pill.bottom);
                 let paint = |value: &str| text(dc, value, area, dim, DT_LEFT);

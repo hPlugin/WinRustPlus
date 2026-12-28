@@ -32,7 +32,7 @@ pub(super) fn reset() { LABELS.with_borrow_mut(HashMap::clear); }
 pub(crate) fn draw_type(name: &str, folder: bool, draw: impl FnOnce(&str)) {
     if !folder && crate::windows11() {
         let file = name.rsplit('\\').next().unwrap_or(name);
-        if let Some(i) = file.rfind('.').filter(|&i| i > 0) {
+        if let Some(i) = file.rfind('.') {
             let suffix = &file[i..];
             let cached = LABELS.with_borrow(|labels| {
                 if let Some(label) = labels.get(suffix) {

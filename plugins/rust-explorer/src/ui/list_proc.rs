@@ -220,7 +220,7 @@ pub(crate) unsafe extern "system" fn list_sub(h: HWND, m: u32, wp: WPARAM, lp: L
                     SetBkMode(dc, TRANSPARENT as i32);
                     let all = if i == 0 { checks::all_box(r) } else { None };
                     if let Some(b) = all { checks::draw(dc, b, checks::all_marked(h)); }
-                    let inset = if modern && i == 0 { 30 } else if modern { 5 } else { CELL_LEFT };
+                    let inset = if modern && i == 0 { 28 } else if modern { 5 } else { CELL_LEFT };
                     let left = all.map_or(r.left + sc(inset), |b| b.right + sc(8));
                     text(dc, &format!("{}{arrow}", wstr(buf.as_ptr())), rc(left, r.top, r.right - if i == 3 { size_inset() } else { sc(HEADER_RIGHT) }, r.bottom), if modern { details_metrics::header_ink() } else if sorted { pal().text } else { pal().dim }, if i == 3 && !modern { DT_RIGHT } else { DT_LEFT });
                     if modern && sorted && r.right - r.left > sc(24) {

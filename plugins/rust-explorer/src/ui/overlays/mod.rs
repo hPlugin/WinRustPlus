@@ -147,7 +147,7 @@ pub(super) unsafe fn picture(list: HWND, i: usize, cr: RECT) -> Option<RECT> {
 }
 
 /// Where a details row's icon starts, from the row's left edge: after its check box, if there are any.
-pub(crate) fn icon_x() -> i32 { sc(if checks::on() { 38 } else if crate::windows11() { 18 } else { 16 }) }
+pub(crate) fn icon_x() -> i32 { sc(if checks::on() { 38 } else if crate::windows11() { 17 } else { 16 }) }
 
 /// Draws the shortcut arrow over the painted .lnk/.url rows `items` that intersect `clip`.
 pub(crate) unsafe fn draw_link_arrows_for(list: HWND, dc: HDC, cr: RECT, clip: RECT, details: bool, items: &[usize]) {

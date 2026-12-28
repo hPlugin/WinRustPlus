@@ -27,7 +27,7 @@ pub(super) fn prepare(drives: bool, keep: bool) -> bool {
     let enabled = crate::windows11() && !drives && !fitted::on();
     let retained = STANDARD.replace(enabled) && keep;
     if !enabled { return false; }
-    if !retained { NAME_WIDTH.set(sc(272)); }
+    if !retained { NAME_WIDTH.set(sc(270)); }
     let (wanted, minimum) = initial(COL_W.get(), retained);
     COL_MIN.set(minimum);
     COL_W.set(wanted);
@@ -62,7 +62,7 @@ mod tests {
             assert_eq!(want, [144, 120, 80].map(sc));
             for available in 0..sc(1500) {
                 let mut widths = column_widths(available, want, min, sc(200), [2, 0, 1]);
-                widths[0] = widths[0].min(sc(272));
+                widths[0] = widths[0].min(sc(270));
                 assert!(widths.iter().all(|w| *w >= 0));
                 assert!(widths.iter().sum::<i32>() <= available);
             }

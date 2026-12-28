@@ -14,7 +14,22 @@ pub(super) fn frequent(shell: bool) -> Vec<PathBuf> {
         .filter_map(|path| pins::normalize(&path))
         .filter(|p| p.parent().is_some() && !crate::finding::remote(p))
         .filter(|p| !pinned.iter().any(|pin| pins::same_path(pin, p)) && p.is_dir())
+        .take(32)
         .collect()
+}
+
+/// Only called on the STA worker, after rejecting remote and missing folders.
+pub(super) fn folder_label(path: &Path) -> String {
+    use std::os::windows::ffi::OsStrExt;
+    let wide: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
+    let mut info: crate::SHFILEINFOW = unsafe { std::mem::zeroed() };
+    let ok = unsafe {
+        crate::SHGetFileInfoW(wide.as_ptr(), 0, &mut info, size_of::<crate::SHFILEINFOW>() as u32, crate::SHGFI_DISPLAYNAME)
+    };
+    let raw = info.szDisplayName;
+    if ok == 0 || raw[0] == 0 { return pins::title(path, &[]); }
+    let end = raw.iter().position(|&c| c == 0).unwrap_or(raw.len());
+    String::from_utf16_lossy(&raw[..end])
 }
 
 fn home_folders() -> Option<Vec<PathBuf>> {
