@@ -116,11 +116,15 @@ pub(crate) fn tool_link(name: &str) -> Option<PathBuf> {
     let label = match name {
         "rust-settings" => "WinRust Settings",
         "rust-shortcuts" => "WinRust Shortcuts",
-        "rust-explorer-app" => "WinRust Explorer",
+        "rust-explorer-app" => files_label(),
         "wiztree" => "WinRust Disk",
         "photoview" => "Photo viewer",
         _ => return None,
     };
+    owned_link(name, label)
+}
+
+fn owned_link(name: &str, label: &str) -> Option<PathBuf> {
     let link = start_lnk(label);
     if !link.is_file() { return None; }
     let exe = i18n::install::component_exe_paths(name).into_iter().next()?;

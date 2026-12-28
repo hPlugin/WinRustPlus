@@ -35,7 +35,7 @@ fn head(sec: Section, title: &str) -> NavItem {
 fn drive_item(d: &Drive) -> NavItem {
     NavItem {
         title: d.title.clone(), path: PathBuf::from(&d.root), glyph: if d.icon == SIID_DRIVENET { "\u{E8CE}" } else { "\u{EDA2}" },
-        cap: d.cap, sec: None,
+        cap: if crate::windows11() { None } else { d.cap }, sec: None,
     }
 }
 
@@ -64,13 +64,19 @@ pub(crate) unsafe fn paint_heading(dc: HDC, it: &NavItem, i: usize, y: i32, righ
 
 pub fn nav_init(h: HWND) {
     NAVWND.set(h as isize);
+    let modern = crate::windows11();
+    super::nav_pins::initial::begin(h);
     NAVPINHOT.set(false);
     let mut v = vec![head(Section::Quick, pins::heading())];
     let mut pin_count = 0;
+    QUICK_ROWS.set(0);
+    if modern || !section_folded(Section::Quick) {
+        v.push(NavItem { title: crate::home_label().into(), path: PathBuf::from(crate::HOME), glyph: "\u{E80F}", cap: None, sec: modern.then_some(Section::Quick) });
+    }
     if !section_folded(Section::Quick) {
-        v.push(NavItem { title: crate::home_label().into(), path: PathBuf::from(crate::HOME), glyph: "\u{E80F}", cap: None, sec: None });
-        let rows = pin_rows();
-        pin_count = rows.len();
+        let (rows, count) = quick_rows();
+        pin_count = count;
+        QUICK_ROWS.set(rows.len());
         v.extend(rows);
         if let Some(p) = onedrive().filter(|_| !onedrive_hidden()) {
             v.push(NavItem { title: "OneDrive".into(), path: p, glyph: ONEDRIVE_GLYPH, cap: None, sec: None });
@@ -83,16 +89,22 @@ pub fn nav_init(h: HWND) {
             if !folded { v.extend(favorites.into_iter().map(|p| NavItem { title: label(&p), path: p, glyph: FAVORITE_GLYPH, cap: None, sec: None })); }
         }
         v.push(NavItem { title: t!("Корзина", "Recycle Bin", ar: "سلة المحذوفات", ja: "ごみ箱", pt: "Lixeira", zh: "回收站", es: "Papelera de reciclaje", de: "Papierkorb", fr: "Corbeille", tr: "Geri Dönüşüm Kutusu", tw: "資源回收筒", ko: "휴지통", uk: "Кошик", pl: "Kosz").into(), path: PathBuf::from(crate::BIN), glyph: "\u{E74D}", cap: None, sec: None });
-        v.push(NavItem { title: pc_label().into(), path: THIS_PC.into(), glyph: "\u{E7F4}", cap: None, sec: None });
+    }
+    if modern || !section_folded(Section::Quick) {
+        v.push(NavItem { title: pc_label().into(), path: THIS_PC.into(), glyph: "\u{E7F4}", cap: None, sec: modern.then_some(Section::Drives) });
     }
     let drives = drive_inventory();
-    v.push(head(Section::Drives, drives_label()));
+    if !modern { v.push(head(Section::Drives, drives_label())); }
     if !section_folded(Section::Drives) {
         v.extend(drives.iter().filter(|d| d.icon != SIID_DRIVENET).map(drive_item));
     }
-    v.push(head(Section::Network, network_label()));
+    if modern {
+        v.push(NavItem { title: network_label().into(), path: crate::NETWORK.into(), glyph: "\u{E968}", cap: None, sec: Some(Section::Network) });
+    } else {
+        v.push(head(Section::Network, network_label()));
+    }
     if !section_folded(Section::Network) {
-        v.push(NavItem { title: t!("Компьютеры в сети", "Network computers", ar: "أجهزة الشبكة", ja: "ネットワークのコンピューター", pt: "Computadores da rede", zh: "网络计算机", cs: "Počítače v síti", es: "Equipos de la red", de: "Netzwerkcomputer", fr: "Ordinateurs du réseau", tr: "Ağdaki bilgisayarlar", tw: "網路電腦", ko: "네트워크 컴퓨터", uk: "Комп'ютери в мережі", pl: "Komputery w sieci").into(), path: crate::NETWORK.into(), glyph: "\u{E968}", cap: None, sec: None });
+        if !modern { v.push(NavItem { title: t!("Компьютеры в сети", "Network computers", ar: "أجهزة الشبكة", ja: "ネットワークのコンピューター", pt: "Computadores da rede", zh: "网络计算机", cs: "Počítače v síti", es: "Equipos de la red", de: "Netzwerkcomputer", fr: "Ordinateurs du réseau", tr: "Ağdaki bilgisayarlar", tw: "網路電腦", ko: "네트워크 컴퓨터", uk: "Комп'ютери в мережі", pl: "Komputery w sieci").into(), path: crate::NETWORK.into(), glyph: "\u{E968}", cap: None, sec: None }); }
         v.extend(drives.iter().filter(|d| d.icon == SIID_DRIVENET).map(drive_item));
         for d in wsl_distros() {
             v.push(NavItem { path: PathBuf::from(format!(r"\\wsl.localhost\{d}\")), title: d, glyph: "\u{E756}", cap: None, sec: None });
@@ -107,6 +119,7 @@ pub fn nav_init(h: HWND) {
     nav_icons::ask_again();
     PIN_COUNT.set(pin_count);
     NAV.with_borrow_mut(|n| *n = v);
+    super::nav_paint::selection::reset();
 }
 
 #[cfg(test)]

@@ -191,10 +191,13 @@ pub(crate) unsafe fn widths_now(list: HWND) -> [i32; 4] { [0, 1, 2, 3].map(|k| S
 pub unsafe fn measure_columns(list: HWND, keep: bool) {
     let hdr = SendMessageW(list, LVM_GETHEADER, 0, 0) as HWND;
     if hdr.is_null() { return; }
+    let drives = ST.with_borrow(|st| this_pc(&st.dir)) && !searching();
+    if standard_columns::prepare(drives, keep) {
+        fit_browser_columns(list);
+        return;
+    }
     let dc = GetDC(list);
     let (f_reg, f_bold) = (list_fonts().1 as HFONT, font(13, 600, ui_face()) as HFONT); // the detail font is cached
-    let search = searching();
-    let drives = ST.with_borrow(|st| this_pc(&st.dir)) && !search;
     let sorted = if drives { 4 } else { SORT_COL.load(Relaxed).min(3) }; // This PC draws no sort arrow
     let mut min = [0i32; 3];
     for (k, m) in min.iter_mut().enumerate() {
@@ -257,7 +260,7 @@ pub unsafe fn measure_columns(list: HWND, keep: bool) {
 /// A folder size arrived from the background walk: widen the Size column (and its minimum) when the new value
 /// needs more room than any value before it, so folder sizes are never cut off.
 pub unsafe fn folder_size_fits(list: HWND, size: u64) {
-    if list.is_null() || COL_MIN.with(|c| c.get()) == [0; 3] { return; }
+    if list.is_null() || standard_columns::standard() || COL_MIN.with(|c| c.get()) == [0; 3] { return; }
     let dc = GetDC(list);
     let f = list_fonts().1 as HFONT; // the cached detail font: one of these arrives per folder
     let old = SelectObject(dc, f as HGDIOBJ);

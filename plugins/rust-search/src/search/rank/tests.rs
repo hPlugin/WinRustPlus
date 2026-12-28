@@ -64,6 +64,32 @@ fn same_ranking_across_partitions_and_pages() {
 }
 
 #[test]
+fn page_text_preserves_order_for_equal_lengths_and_unicode_parents() {
+    let mut idx = Index::new();
+    for (i, folder) in ["aΣ", "ÉÉ", "bb", "Папка", "文書"].iter().enumerate() {
+        idx.insert(i as u64 + 1, 0, folder);
+    }
+    for i in 0..1_350 {
+        idx.insert(i + 10, i % 5 + 1, &format!("same-{:04}.txt", 1350 - i));
+    }
+    for raw in ["same-", "same-0038", "1350", "zzz"] {
+        let terms = [raw.to_string()];
+        for page in [1, 2, 10, 11, 14, 15, 99] {
+            let offset = (page - 1) * SHOW;
+            let (rows, total) = baseline(&idx, &terms, &[], offset);
+            let mut expected = rows.join("\n");
+            if !expected.is_empty() { expected.push('\n'); }
+            let remaining = total.saturating_sub(offset + rows.len());
+            if remaining > 0 {
+                expected.push_str(&format!("... {remaining} more (page:{})\n", page + 1));
+            }
+            let request = [format!("page:{page}"), raw.to_string()];
+            assert_eq!(render(&idx, 'C', &request, &[]), expected);
+        }
+    }
+}
+
+#[test]
 fn wide_query_storage_stays_bounded() {
     let mut c = Candidates::default();
     for i in (0..1_000_000).rev() {

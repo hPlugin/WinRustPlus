@@ -12,7 +12,7 @@ thread_local! {
 
 /// The window's title for a search with `n` hits; kept, so that the count follows when hits are deleted.
 pub(super) fn show_title(h: HWND, q: &str, n: usize, where_: &str, more: &str, live: bool) {
-    unsafe { SetWindowTextW(h, w(&search_title(q, n, where_, more, live)).as_ptr()) };
+    unsafe { SetWindowTextW(h, w(&crate::file_mode::caption(search_title(q, n, where_, more, live))).as_ptr()) };
     unsafe { ui::status_dirty(h) }; // it counts the hits, too
     TITLE.set((where_.into(), more.into()));
 }
@@ -141,7 +141,7 @@ mod tests {
         assert_eq!((selected().2, mark()), (vec![path("c")], 1));
         let mut title = [0u16; 200];
         unsafe { GetWindowTextW(host.0, title.as_mut_ptr(), 200) };
-        assert_eq!(wstr(title.as_ptr()), search_title("q", 2, "", "", false));
+        assert_eq!(wstr(title.as_ptr()), crate::file_mode::caption(search_title("q", 2, "", "", false)));
 
         // pictures are kept by row number: with them the hits of a running search wait for its end
         ST.with_borrow_mut(|st| st.thumbs = true);

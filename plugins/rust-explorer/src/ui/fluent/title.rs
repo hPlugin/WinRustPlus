@@ -84,17 +84,23 @@ pub(crate) unsafe fn message(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Optio
 }
 
 pub(crate) fn background() -> u32 {
-    mix(pal().bg, pal().text, 0.065)
+    mix(pal().bg, pal().text, 0.046)
 }
 
 /// Only the stock icon is needed. Never open a tab path on the paint thread.
 pub(crate) unsafe fn folder_icon(dc: HDC, tab: RECT) -> bool {
-    thread_local! { static FOLDER: i32 = stock_icon(SIID_FOLDER); }
+    thread_local! {
+        static FOLDER: i32 = stock_icon(SIID_FOLDER);
+        static SIZE_CACHE: Cell<(isize, u32, i32, i32)> = const { Cell::new((0, 0, 0, 0)) };
+    }
     let index = FOLDER.with(|icon| *icon);
     let icons = small_icons();
     if index < 0 || icons == 0 { return false; }
-    let (mut width, mut height) = (0, 0);
-    if ImageList_GetIconSize(icons as _, &mut width, &mut height) == 0 { return false; }
+    let (list, dpi, mut width, mut height) = SIZE_CACHE.get();
+    if list != icons || dpi != DPI_GEN.get() {
+        if ImageList_GetIconSize(icons as _, &mut width, &mut height) == 0 { return false; }
+        SIZE_CACHE.set((icons, DPI_GEN.get(), width, height));
+    }
     if width > sc(24) || height > tab.bottom - tab.top { return false; }
     let x = tab.left + sc(16) - width / 2;
     let y = (tab.top + tab.bottom - height) / 2;

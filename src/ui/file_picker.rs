@@ -24,7 +24,7 @@ enum Action {
 }
 
 fn choose(parent: HWND, initial: Choice, installing: bool) -> Action {
-    let title = wide("WinRust+ Explorer");
+    let title = wide(t!("Проводник+", "Explorer+", tw: "檔案總管+"));
     let heading = wide(t!("Оформление файлового менеджера", "File manager style", tw: "檔案管理員樣式"));
     let body = wide(t!(
         "Выберите вид новых окон. Без галочки WinRust+ запускается отдельно. Рабочий стол и панель задач Windows останутся прежними.",

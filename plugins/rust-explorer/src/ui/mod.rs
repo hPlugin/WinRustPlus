@@ -16,6 +16,7 @@ pub(crate) mod smooth_scroll;
 pub(crate) mod type_badges;
 mod groups;
 mod columns;
+mod standard_columns;
 mod column_drag;
 mod marquee;
 mod range_sel;

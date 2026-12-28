@@ -72,6 +72,7 @@ fn needed(terms: &[String]) -> Vec<String> {
 /// Rank one fixed-size candidate block at a time. The record number breaks ties, so a stable index
 /// gives disjoint pages even when the parallel scan returns the same candidates in a different order.
 pub(crate) fn query_page(idx: &Index, drive: char, terms: &[String], rules: &[Exclude], offset: usize) -> (Vec<String>, usize) {
+    if terms.len() < 2 { return rank::page(idx, drive, terms, rules, offset); }
     rank::page(idx, drive, &needed(terms), rules, offset)
 }
 
@@ -89,13 +90,16 @@ pub(crate) fn render(idx: &Index, drive: char, terms: &[String], rules: &[Exclud
     };
     if terms.is_empty() { return String::new(); }
     let (paths, total) = query_page(idx, drive, terms, rules, offset);
-    let mut out = paths.join("\n");
-    if !out.is_empty() {
+    use std::fmt::Write as _;
+    let remaining = total.saturating_sub(offset + paths.len());
+    let bytes = paths.iter().map(|p| p.len() + 1).sum::<usize>();
+    let mut out = String::with_capacity(bytes + if remaining > 0 { 48 } else { 0 });
+    for path in paths {
+        out.push_str(&path);
         out.push('\n');
     }
-    let remaining = total.saturating_sub(offset + paths.len());
     if remaining > 0 {
-        out += &format!("... {remaining} more (page:{})\n", offset / SHOW + 2);
+        writeln!(out, "... {remaining} more (page:{})", offset / SHOW + 2).unwrap();
     }
     out
 }

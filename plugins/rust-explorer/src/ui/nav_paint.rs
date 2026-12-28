@@ -9,6 +9,7 @@ use winrust_common::backbuf::BackBuffer;
 use crate::wm::WM_UI;
 
 mod style;
+pub(crate) mod selection;
 
 pub(crate) unsafe fn paint_nav(hwnd: HWND) {
     nav_scroll(hwnd, 0); // the window grew or a drive left: back inside the list
@@ -27,8 +28,6 @@ pub(crate) unsafe fn paint_nav(hwnd: HWND) {
     let mut icons = None;
     let f_pin = kept_font(11, 400, winrust_common::style::icon_face()) as HFONT;
     let of = SelectObject(dc, f_txt);
-    // where we are = the deepest item that contains the current folder
-    let cur = if recent() { RECENT.into() } else { ST.with(|c| c.try_borrow().ok().map(|s| s.dir.to_string_lossy().to_lowercase())).unwrap_or_default() };
     let dragged = NAVDRAG.get().filter(|d| d.2).map(|d| d.0);
     let drag_sec = dragged.and_then(drag_range);
     let hot = dragged.map_or(NAVHOT.get(), |d| d as i32); // the dragged item stays lit
@@ -39,7 +38,7 @@ pub(crate) unsafe fn paint_nav(hwnd: HWND) {
     let spacing = compact::cur();
     let right = cr.right - sc(8) - nav_bar::room(&cr); // where the rows end
     NAV.with_borrow(|n| {
-        let here = n.iter().enumerate().filter(|(_, it)| !it.path.as_os_str().is_empty() && is_inside(&cur, &it.path.to_string_lossy().to_lowercase())).max_by_key(|(_, it)| (it.path.as_os_str().len(), it.glyph != FAVORITE_GLYPH)).map(|(i, _)| i);
+        let here = selection::selected(n, cr.bottom);
         for (i, it, y) in pane_rows(n, cr.bottom, NAVSCROLL.get()) {
             if this_pc(&it.path) { fill(dc, rc(sc(12), y, cr.right - sc(12), y + 1), pal().line, 0); }
             if it.path.as_os_str().is_empty() {
@@ -48,14 +47,16 @@ pub(crate) unsafe fn paint_nav(hwnd: HWND) {
             }
             let hgt = nav_h(it);
             let r = rc(sc(if modern { 3 } else { 8 }), y, right, y + hgt);
-            let (th, ta) = (hv(5000 + i as i32, hot == i as i32), hv(6000 + i as i32, here == Some(i)));
+            let (th, ta) = (hv(5000 + i as i32, hot == i as i32 || (modern && pin_hot && i == HOME_ROW)), hv(6000 + i as i32, here == Some(i)));
             let p = press_t(5000 + i as i32);
             style::highlight(dc, r, th, ta, p);
+            if let Some(section) = it.sec { style::branch(dc, r, section, f_pin); }
             let label = labels::color(&it.path);
             let inset = if it.glyph == FAVORITE_GLYPH { sc(12) } else { 0 }; // below "Favorites"
-            let line = rc(r.left + inset + if modern { sc(14) } else { 0 }, y, r.right, y + sc(spacing.nav_row)); // the title line (a drive has its usage bar below it)
             // a drive shows its own coloured icon, as in Explorer; other rows theirs when that is switched on, else a glyph
             let own = DRIVES.with_borrow(|d| d.iter().find(|d| Path::new(&d.root) == it.path).map(drive_icon));
+            let depth = if modern && own.is_some() && !is_pin(i) { sc(8) } else { 0 };
+            let line = rc(r.left + inset + depth + if modern { sc(14) } else { 0 }, y, r.right, y + sc(spacing.nav_row));
             let icon = own.unwrap_or_else(|| if inset > 0 { -1 } else { nav_icons::icon(&it.path) });
             let (himl, iw, ih) = if icon >= 0 { *icons.get_or_insert_with(style::icon_metrics) } else { (0, 0, 0) };
             if himl != 0 {
@@ -66,8 +67,8 @@ pub(crate) unsafe fn paint_nav(hwnd: HWND) {
                 text(dc, it.glyph, rc(line.left + sc(10), line.top, line.left + sc(40), line.bottom), ink, DT_CENTER);
             }
             SelectObject(dc, f_txt);
-            let mut end = r.right - sc(8);
-            if own.is_none() && icon >= 0 && is_pin(i) {
+            let mut end = r.right - if modern { 0 } else { sc(8) };
+            if (modern || own.is_none()) && icon >= 0 && is_pin(i) {
                 // its icon no longer says that it is pinned: a small pin at the end does, as in Explorer
                 SelectObject(dc, f_pin);
                 text(dc, "\u{E840}", rc(end - sc(16), line.top, end, line.bottom), pal().dim, DT_CENTER);
@@ -130,6 +131,7 @@ pub unsafe extern "system" fn nav_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) 
     let x = (lp & 0xFFFF) as i16 as i32;
     let y = ((lp >> 16) & 0xFFFF) as i16 as i32;
     match m {
+        super::nav_pins::initial::READY => super::nav_pins::initial::finish(),
         WM_PAINT => paint_nav(h),
         WM_ERASEBKGND => return 1,
         WM_SIZE => { InvalidateRect(h, ptr::null(), 0); } // the scrollbar and the drives docked at the bottom depend on the height
@@ -239,7 +241,7 @@ pub unsafe extern "system" fn nav_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) 
             } else if nav_bar::hit(h, x) {
                 nav_bar::press(h, y);
             } else if let Some(i) = nav_row_at(y) {
-                if let Some(sec) = NAV.with_borrow(|n| n.get(i).and_then(|it| it.sec)) {
+                if let Some(sec) = NAV.with_borrow(|n| n.get(i).and_then(|it| style::toggle_at(it, x))) {
                     set_section_folded(sec, !section_folded(sec));
                     NAVHOT.set(-1);
                     nav_refresh();

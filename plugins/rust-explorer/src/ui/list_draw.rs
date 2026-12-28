@@ -19,6 +19,9 @@ pub(crate) fn days_now() -> Days {
 
 /// "Today, 09:48" / "Yesterday, 21:50" for recent files, the plain date otherwise.
 pub(crate) fn friendly_date(ft: u64) -> String {
+    if crate::windows11() && matches!(lang!(), Lang::Ru) {
+        return appearance::russian_date(date_text(ft));
+    }
     thread_local!(static DAYS: RefCell<Option<(std::time::Instant, Days)>> = const { RefCell::new(None) });
     DAYS.with_borrow_mut(|d| {
         if d.as_ref().is_none_or(|(at, _)| at.elapsed().as_secs() >= 1) { *d = Some((std::time::Instant::now(), days_now())); } // once per paint, not per row
@@ -170,9 +173,12 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 // an empty folder says so instead of showing a blank list
                 let (f_big, f_txt) = (kept_font(40, 400, winrust_common::style::icon_face()) as HFONT, kept_font(14, 400, ui_face()) as HFONT);
                 SetBkMode(dc, TRANSPARENT as i32);
-                let mid = cr.bottom / 3;
+                let modern = crate::windows11();
+                let mid = if modern { top } else { cr.bottom / 3 };
                 let of = SelectObject(dc, f_big);
-                text(dc, "\u{E8B7}", rc(0, mid - sc(40), cr.right, mid + sc(10)), mix(listbg(), pal().dim, 0.5), DT_CENTER);
+                if !modern {
+                    text(dc, "\u{E8B7}", rc(0, mid - sc(40), cr.right, mid + sc(10)), mix(listbg(), pal().dim, 0.5), DT_CENTER);
+                }
                 SelectObject(dc, f_txt);
                 let msg = if crate::listing::loading() {
                     t!("Загрузка…", "Loading…", ja: "読み込み中…", pt: "Carregando…", zh: "正在加载…", cs: "Načítání…", es: "Cargando…", de: "Wird geladen…", fr: "Chargement…", tr: "Yükleniyor…", tw: "載入中…", ko: "불러오는 중…", uk: "Завантаження…", ar: "جارٍ التحميل…", pl: "Ładowanie…")
@@ -185,7 +191,7 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 } else if ST.with(|c| c.try_borrow().is_ok_and(|s| crate::is_network(&s.dir))) {
                     t!("Компьютеры не найдены. Возможно, сетевое обнаружение выключено", "No computers found. Network discovery may be turned off", ar: "لم يتم العثور على أجهزة كمبيوتر. قد يكون اكتشاف الشبكة متوقفًا", ja: "コンピューターが見つかりません。ネットワーク探索が無効になっている可能性があります", pt: "Nenhum computador encontrado. A descoberta de rede pode estar desativada", zh: "未找到计算机。网络发现可能已关闭", cs: "Nebyly nalezeny žádné počítače. Zjišťování sítě může být vypnuté", es: "No se encontraron equipos. Es posible que la detección de redes esté desactivada", de: "Keine Computer gefunden. Die Netzwerkerkennung ist möglicherweise ausgeschaltet", fr: "Aucun ordinateur trouvé. La découverte de réseau est peut-être désactivée", tr: "Bilgisayar bulunamadı. Ağ bulma kapalı olabilir", tw: "找不到電腦。網路探索可能已關閉", ko: "컴퓨터를 찾을 수 없습니다. 네트워크 검색이 꺼져 있을 수 있습니다", uk: "Комп'ютери не знайдено. Можливо, мережеве виявлення вимкнено", pl: "Nie znaleziono komputerów. Odnajdowanie sieci może być wyłączone")
                 } else {
-                    t!("Эта папка пуста", "This folder is empty", ar: "هذا المجلد فارغ", ja: "このフォルダーは空です", pt: "Esta pasta está vazia", zh: "此文件夹为空", es: "Esta carpeta está vacía", de: "Dieser Ordner ist leer", fr: "Ce dossier est vide", tr: "Bu klasör boş", tw: "此資料夾是空的", ko: "이 폴더는 비어 있습니다", uk: "Ця тека порожня", pl: "Ten folder jest pusty")
+                    t!("Эта папка пуста.", "This folder is empty", ar: "هذا المجلد فارغ", ja: "このフォルダーは空です", pt: "Esta pasta está vazia", zh: "此文件夹为空", es: "Esta carpeta está vacía", de: "Dieser Ordner ist leer", fr: "Ce dossier est vide", tr: "Bu klasör boş", tw: "此資料夾是空的", ko: "이 폴더는 비어 있습니다", uk: "Ця тека порожня", pl: "Ten folder jest pusty")
                 };
                 text(dc, msg, rc(0, mid + sc(14), cr.right, mid + sc(40)), pal().dim, DT_CENTER);
                 SelectObject(dc, of);
@@ -215,7 +221,12 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
             let clip = if hdr || !clipcue::any() { clipcue::NONE } else { clipcue::state(&ST.with_borrow(|st| st.dir.join(&name))) };
             let mut r = RECT { left: LVIR_BOUNDS as i32, ..std::mem::zeroed() };
             SendMessageW(list, LVM_GETITEMRECT, i, &mut r as *mut _ as isize);
-            let right = fitted::rows_right(list, cr.right);
+            let (_, cw, himl, iw, ih) = get_metrics();
+            let right = if standard_columns::standard() || fitted::on() {
+                cr.right.min(cw.iter().sum())
+            } else {
+                cr.right
+            };
             let base = listbg();
             let row_bg = zebra::stripe_bg(base, winrust_common::style::style().light(), zebra::on(), i, hdr);
             let row_r = rc(0, r.top, cr.right, r.bottom);
@@ -244,7 +255,6 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
             if sel && !modern { fill(dc, rc(pill.left, pill.top + sc(8), pill.left + sc(3), pill.bottom - sc(8)), if focus { pal().accent } else { pal().dim }, sc(3)); }
             if checks::on() && !drives && (sel || hot) { checks::draw(dc, checks::row_box(r.left, pill), sel); }
             // columns from the header widths cached in CDDS_PREPAINT (left of the row = minus the horizontal scroll)
-            let (_, cw, himl, iw, ih) = get_metrics();
             let x = [r.left, r.left + cw[0], r.left + cw[0] + cw[1], r.left + cw[0] + cw[1] + cw[2]];
             let seen = |r: RECT| RectVisible(dc, &r) != 0; // a dragged divider repaints only what is right of it
             let icon_seen = icon >= 0 && seen(rc(0, r.top, x[0] + icon_x() + iw, r.bottom));
@@ -283,7 +293,11 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
             }
             if cw[3] > 0 && seen(size_cell(pill, cw[3])) {
                 let value = if drives { Some(drive_text(&name, 3)) } else if size != SIZE_UNKNOWN {
-                    Some(size_text(size))
+                    if modern && !is_dir && !fitted::on() && matches!(lang!(), Lang::Ru | Lang::En) {
+                        Some(standard_columns::file_size(size, matches!(lang!(), Lang::Ru)))
+                    } else {
+                        Some(size_text(size))
+                    }
                 } else if is_dir { smart::preview(&name) } else { None };
                 if let Some(value) = value { text(dc, &value, size_cell(pill, cw[3]), dim, DT_RIGHT); }
             }

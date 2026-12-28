@@ -79,7 +79,9 @@ pub(crate) unsafe fn measure(list: HWND, dc: HDC, drives: bool, keep: bool) {
 
 /// `widths` as they fill the list, with Name no wider than it needs to be while the option is on.
 pub(crate) unsafe fn fit(list: HWND, mut widths: [i32; 4]) -> [i32; 4] {
-    if of(list) && WIDTH.get().0 > 0 { widths[0] = widths[0].min(WIDTH.get().0); }
+    if standard_columns::standard() {
+        widths[0] = widths[0].min(standard_columns::name_limit());
+    } else if of(list) && WIDTH.get().0 > 0 { widths[0] = widths[0].min(WIDTH.get().0); }
     widths
 }
 
@@ -89,7 +91,7 @@ pub(crate) fn dragged(width: i32) { WIDTH.set((width, true)); }
 /// Right end of the rows: that of the last column.
 pub(crate) unsafe fn rows_right(list: HWND, client_width: i32) -> i32 {
     let full = columns_right(client_width);
-    if of(list) { full.min(widths_now(list).iter().sum()) } else { full }
+    if standard_columns::standard() || of(list) { full.min(widths_now(list).iter().sum()) } else { full }
 }
 
 /// Column widths after a drag of the divider right of column `k` to `target` px, in a list with room for `avail`: the other columns

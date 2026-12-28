@@ -43,6 +43,12 @@ fn append(out: &mut String, drive: char, parts: &[&str]) {
     }
 }
 
+/// Append a resolved path directly into an arena for ranking, preserving the same
+/// cycle/depth limit and spelling as the individual path returned by full_path().
+pub(super) fn append_slot(out: &mut String, idx: &Index, drive: char, rec: u32) {
+    with_path(idx, rec, |parts| append(out, drive, parts));
+}
+
 pub(crate) fn full_path(idx: &Index, drive: char, rec: u32) -> String {
     with_path(idx, rec, |parts| {
         let len = parts.iter().map(|p| p.len() + 1).sum::<usize>();

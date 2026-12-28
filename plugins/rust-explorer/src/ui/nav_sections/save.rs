@@ -45,6 +45,7 @@ pub fn nav_follow() {
     if NAVWND.get() == 0 { return; }
     let on = place_to_save().is_some();
     if NAV.with_borrow_mut(|rows| set_save_row(rows, on)) {
+        crate::ui::nav_paint::selection::reset();
         NAVHOT.set(-1);
         unsafe { nav_scroll(NAVWND.get() as HWND, 0); }
         nav_dirty();

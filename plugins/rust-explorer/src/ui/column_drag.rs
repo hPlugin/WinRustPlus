@@ -20,7 +20,7 @@ fn target(d: &Drag, x: i32) -> i32 { x - d.grip - d.from[..d.k].iter().sum::<i32
 /// Applies a divider drag on the list: from the widths `from` it began with, column `k` goes to `target` px within the
 /// limits (see `resized`). Dragging back gives the columns pushed together their room again.
 unsafe fn resize_column(list: HWND, from: [i32; 4], k: usize, target: i32) {
-    let fit = fitted::on();
+    let fit = fitted::on() || standard_columns::standard();
     if k > if fit { 3 } else { 2 } || !columns_resizable(list) { return; }
     let min = COL_MIN.with(|c| c.get());
     let mins = [sc(200), min[0], min[1], min[2]];
@@ -32,7 +32,10 @@ unsafe fn resize_column(list: HWND, from: [i32; 4], k: usize, target: i32) {
         let from = grown(from, min); // a folder size that arrived meanwhile may need more room than at the start
         resized(from, mins, k, target).unwrap_or(from)
     };
-    if fit && k == 0 { fitted::dragged(next[0]); }
+    if fit && k == 0 {
+        if standard_columns::standard() { standard_columns::drag_name(next[0]); }
+        else { fitted::dragged(next[0]); }
+    }
     COL_W.set([next[1], next[2], next[3]]);
     let cur = widths_now(list);
     let Some(left) = changed_from(cur, next, sc(60)) else { return };
@@ -93,6 +96,17 @@ unsafe fn paint(h: HWND) -> bool {
 /// the list, unless they are kept next to the names (`fitted.rs`).
 pub(crate) unsafe extern "system" fn hdr_sub(h: HWND, m: u32, wp: WPARAM, lp: LPARAM, _id: usize, _data: usize) -> LRESULT {
     match m {
+        HDM_LAYOUT if crate::windows11() && lp != 0 => {
+            let result = DefSubclassProc(h, m, wp, lp);
+            let layout = &*(lp as *const HDLAYOUT);
+            if result != 0 && !layout.pwpos.is_null() && !layout.prc.is_null() {
+                let pos = &mut *layout.pwpos;
+                let height = pos.cy.max(sc(28));
+                (*layout.prc).top += height - pos.cy;
+                pos.cy = height;
+            }
+            return result;
+        }
         WM_PAINT if HELD.get() => {
             ValidateRect(h, ptr::null());
             return 0;
@@ -106,7 +120,7 @@ pub(crate) unsafe extern "system" fn hdr_sub(h: HWND, m: u32, wp: WPARAM, lp: LP
             if ht.flags & HHT_ONDIVIDER != 0 {
                 let list = GetParent(h);
                 let k = ht.iItem;
-                if m == WM_LBUTTONDOWN && (0..if fitted::on() { 4 } else { 3 }).contains(&k) && columns_resizable(list) {
+                if m == WM_LBUTTONDOWN && (0..if fitted::on() || standard_columns::standard() { 4 } else { 3 }).contains(&k) && columns_resizable(list) {
                     let (k, from, x) = (k as usize, widths_now(list), ht.pt.x);
                     DRAG.set(Some(Drag { k, grip: x - from[..=k].iter().sum::<i32>(), from }));
                     SetCapture(h);

@@ -1,4 +1,33 @@
-1 ICON "app.ico"
+#pragma code_page(65001)
+1 ICON "plus.ico"
+1 VERSIONINFO
+FILEVERSION 1,2,0,0
+PRODUCTVERSION 1,2,0,0
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "041904B0"
+        BEGIN
+            VALUE "FileDescription", "Проводник+\0"
+            VALUE "FileVersion", "1.2.0\0"
+            VALUE "ProductName", "WinRust+\0"
+            VALUE "ProductVersion", "1.2.0\0"
+        END
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "Explorer+\0"
+            VALUE "FileVersion", "1.2.0\0"
+            VALUE "ProductName", "WinRust+\0"
+            VALUE "ProductVersion", "1.2.0\0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x419, 1200, 0x409, 1200
+    END
+END
 1 24 "app.manifest"
 
 // the blue folder Rust Explorer had before #1336, for "Rust Explorer icon" (winrust_common::icons::BLUE_FOLDER)

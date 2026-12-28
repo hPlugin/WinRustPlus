@@ -43,3 +43,25 @@ pub(super) fn icon_metrics() -> (isize, i32, i32) {
     if list != 0 { unsafe { ImageList_GetIconSize(list as _, &mut width, &mut height); } }
     (list, width, height)
 }
+
+/// Only the disclosure arrow folds a branch. Its label still opens the folder.
+pub(super) fn toggle_at(row: &NavItem, x: i32) -> Option<Section> {
+    row.sec.filter(|_| row.path.as_os_str().is_empty() || x < sc(31))
+}
+
+pub(super) unsafe fn branch(dc: HDC, area: RECT, section: Section, glyph: HFONT) {
+    SelectObject(dc, glyph);
+    let icon = if section_folded(section) { "\u{E76C}" } else { "\u{E70D}" };
+    text(dc, icon, rc(sc(8), area.top, sc(26), area.bottom), pal().dim, DT_CENTER);
+}
+
+#[test]
+fn disclosure_arrow_and_folder_label_have_distinct_actions() {
+    let mut row = NavItem {
+        path: THIS_PC.into(), title: String::new(), glyph: "", cap: None, sec: Some(Section::Drives),
+    };
+    assert!(matches!(toggle_at(&row, sc(17)), Some(Section::Drives)));
+    assert!(toggle_at(&row, sc(32)).is_none());
+    row.path.clear();
+    assert!(matches!(toggle_at(&row, sc(80)), Some(Section::Drives)));
+}

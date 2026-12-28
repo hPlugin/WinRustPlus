@@ -187,7 +187,7 @@ const PLUGINS: &[Plugin] = &[
     },
     Plugin {
         name: "rust-explorer-app",
-        title: Tr("Файловый менеджер", "File manager", "ファイル マネージャー", "Gerenciador de arquivos", "文件管理器"),
+        title: Tr("Проводник+", "Explorer+", "エクスプローラー+", "Explorador+", "资源管理器+"),
         group: APPS,
         desc: Tr("Стиль Windows 11 или WinRust+. Открытие папок по умолчанию можно включить отдельно.", "Windows 11 or WinRust+ style. Optionally open folders by default.", "Windows 11 または WinRust+ スタイル", "Estilo Windows 11 ou WinRust+", "Windows 11 或 WinRust+ 风格"),
         warn: Tr("Открытие папок в WinRust+ настраивается отдельно.", "Default folder handling is optional.", "フォルダーの設定は任意です。", "Pastas padrão opcionais.", "可选择默认文件夹处理方式。"),

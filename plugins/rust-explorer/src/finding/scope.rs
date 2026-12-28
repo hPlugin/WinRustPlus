@@ -63,7 +63,7 @@ pub(crate) fn search_hint(scope: SearchScope, dir: &Path) -> String {
             if name.is_empty() {
                 t!("Поиск в этой папке", "Search in this folder", ar: "البحث في هذا المجلد", ja: "このフォルダー内を検索", pt: "Pesquisar nesta pasta", zh: "在此文件夹中搜索", es: "Buscar en esta carpeta", de: "In diesem Ordner suchen", fr: "Rechercher dans ce dossier", tr: "Bu klasörde ara", tw: "在此資料夾中搜尋", ko: "이 폴더에서 검색", uk: "Пошук у цій теці", pl: "Szukaj w tym folderze").into()
             } else {
-                tf!("Поиск в «{}»", "Search in {}", ar: "البحث في {}", ja: "{} 内を検索", pt: "Pesquisar em {}", zh: "在 {} 中搜索", es: "Buscar en {}", de: "In {} suchen", fr: "Rechercher dans {}", tr: "{} içinde ara", tw: "在 {} 中搜尋", ko: "{}에서 검색", uk: "Пошук у «{}»", pl: "Szukaj w {}", name)
+                tf!("Поиск в: {}", "Search in {}", ar: "البحث في {}", ja: "{} 内を検索", pt: "Pesquisar em {}", zh: "在 {} 中搜索", es: "Buscar en {}", de: "In {} suchen", fr: "Rechercher dans {}", tr: "{} içinde ara", tw: "在 {} 中搜尋", ko: "{}에서 검색", uk: "Пошук у «{}»", pl: "Szukaj w {}", name)
             }
         }
         SearchScope::Drive => match drive_of(dir) {

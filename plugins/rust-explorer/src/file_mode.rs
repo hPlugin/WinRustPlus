@@ -3,6 +3,16 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
+pub(crate) fn label() -> &'static str {
+    if matches!(winrust_common::lang!(), winrust_common::Lang::Ru) { "Проводник+" } else { "Explorer+" }
+}
+
+pub(crate) fn caption(mut text: String) -> String {
+    text.push_str(" — ");
+    text.push_str(label());
+    text
+}
+
 pub(crate) fn windows11() -> bool {
     static MODERN: OnceLock<bool> = OnceLock::new();
     !cfg!(test) && *MODERN.get_or_init(|| {

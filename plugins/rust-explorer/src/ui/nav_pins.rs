@@ -3,6 +3,8 @@ use super::*;
 use std::cell::{Cell, RefCell};
 use std::path::Path;
 
+pub(crate) mod initial;
+
 // ---------- navigation pane (left): quick access folders and the drives, like Explorer's ----------
 
 pub const NAV_W: i32 = 232;
@@ -23,6 +25,8 @@ pub(crate) struct NavItem { pub(crate) title: String, pub(crate) path: PathBuf, 
 pub(crate) const NAV_DRIVE: i32 = 52; // a drive row also shows how full it is
 
 pub(crate) fn nav_h(it: &NavItem) -> i32 {
+    // Keep HOME_ROW and the drag indices stable while Home itself folds Quick access.
+    if it.path.as_os_str().is_empty() && it.sec == Some(Section::Quick) && crate::windows11() { return 0; }
     let spacing = compact::cur();
     sc(if it.path.as_os_str().is_empty() { spacing.nav_head } else if it.cap.is_some() { spacing.nav_drive } else { spacing.nav_row })
 }
@@ -34,6 +38,7 @@ thread_local! {
     pub(crate) static NAVPINHOT: Cell<bool> = const { Cell::new(false) }; // a folder is dragged over the pane: light "Quick access"
     pub(crate) static NAVSCROLL: Cell<i32> = const { Cell::new(0) }; // px the pane is scrolled down (many drives, #326)
     pub(crate) static KNOWN_FOLDERS: std::cell::OnceCell<Vec<pins::KnownFolder>> = const { std::cell::OnceCell::new() };
+    pub(crate) static QUICK_ROWS: Cell<usize> = const { Cell::new(0) };
     pub(crate) static PIN_COUNT: Cell<usize> = const { Cell::new(0) };
     pub(crate) static NAVDRAG: Cell<Option<(usize, i32, bool)>> = const { Cell::new(None) }; // a pin pressed: (its row, y at the press, being dragged)
     pub(crate) static NAVGAP: Cell<Option<usize>> = const { Cell::new(None) }; // the gap between pins a dragged one would land in
@@ -153,6 +158,14 @@ pub(crate) fn drag_gap(y: i32, range: std::ops::Range<usize>) -> usize {
     })
 }
 
+pub(crate) fn quick_rows() -> (Vec<NavItem>, usize) {
+    if initial::waiting() { return (Vec::new(), 0); }
+    let mut rows = pin_rows();
+    let pins = rows.len();
+    initial::append(&mut rows);
+    (rows, pins)
+}
+
 pub(crate) fn pin_rows() -> Vec<NavItem> {
     KNOWN_FOLDERS.with(|cell| {
         let folders = cell.get_or_init(pins::known_folders);
@@ -219,13 +232,15 @@ pub fn nav_refresh_pins() {
     // so does Windows' switch for recent items
     let (shown, files) = NAV.with_borrow(|nav| (nav.iter().any(|x| x.glyph == ONEDRIVE_GLYPH), nav.iter().any(|x| x.path.as_os_str() == RECENT)));
     if shown != (onedrive().is_some() && !onedrive_hidden()) || files != recent_allowed() { nav_refresh(); return; }
-    let rows = pin_rows();
+    let (rows, count) = quick_rows();
     let changed = NAV.with_borrow_mut(|nav| {
-        let range = FIRST_PIN..FIRST_PIN + PIN_COUNT.get();
+        let range = FIRST_PIN..FIRST_PIN + QUICK_ROWS.get();
         let Some(old) = nav.get(range.clone()) else { return false; };
-        if old == rows { return false; }
-        PIN_COUNT.set(rows.len());
+        if old == rows && count == PIN_COUNT.get() { return false; }
+        QUICK_ROWS.set(rows.len());
+        PIN_COUNT.set(count);
         nav.splice(range, rows);
+        super::nav_paint::selection::reset();
         true
     });
     if changed {

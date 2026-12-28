@@ -127,6 +127,7 @@ pub(crate) unsafe fn nav_scroll(hwnd: HWND, by: i32) {
 /// the pane. They rejoin the scrolling list once it reaches them, so commands
 /// below the drives remain reachable. Very short panes scroll as one list.
 pub(crate) fn docked_drives(rows: &[NavItem], height: i32, scroll: i32) -> Option<(usize, i32)> {
+    if crate::windows11() { return None; }
     let first = rows.iter().position(|it| this_pc(&it.path))?;
     let count = rows[first..].iter().position(|it| it.path.as_os_str() == MAPDRIVE)?;
     if count <= 1 { return None; }
@@ -147,7 +148,7 @@ pub(crate) fn pane_rows(rows: &[NavItem], height: i32, scroll: i32) -> impl Iter
         if let Some((first, pos)) = dock {
             if (i < first && y > pos) || (i > first && top >= height - sc(8)) { return None; }
         }
-        (y > 0 && top < height).then_some((i, it, top))
+        (y > top && y > 0 && top < height).then_some((i, it, top))
     })
 }
 

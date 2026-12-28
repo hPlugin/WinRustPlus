@@ -52,13 +52,34 @@ pub(crate) fn files_dir() -> PathBuf {
 
 pub(crate) const FILES_EXE: &str = "rs-files.exe";
 
+pub(super) fn files_label() -> &'static str {
+    if matches!(winrust_common::lang!(), winrust_common::Lang::Ru) { "Проводник+" } else { "Explorer+" }
+}
+
+fn install_files_link(dst: &Path) -> Result<(), String> {
+    let label = files_label();
+    let link = start_lnk(label);
+    if link.try_exists().map_err(|e| e.to_string())? && owned_link("rust-explorer-app", label).is_none() {
+        return Err(format!("Shortcut already exists: {}", link.display()));
+    }
+    shortcut(&link, dst, "")?;
+    if owned_link("rust-explorer-app", label).is_some() {
+        for old in ["WinRust Explorer", "Explorer+", "Проводник+"] {
+            if old != label && let Some(path) = owned_link("rust-explorer-app", old) {
+                soft(old, owned::remove_file(&path));
+            }
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn files_install() -> Result<(), String> {
     with_payload(&["rust-explorer.exe"], |d| {
         let dst = files_dir().join(FILES_EXE);
         i18n::proc::kill_exe(&dst);
         fs::create_dir_all(files_dir()).map_err(|e| e.to_string())?;
         put(&d.join("rust-explorer.exe"), &dst)?;
-        soft("WinRust Explorer", shortcut(&start_lnk("WinRust Explorer"), &dst, ""));
+        soft(files_label(), install_files_link(&dst));
         Ok(())
     })
 }

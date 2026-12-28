@@ -38,17 +38,17 @@ pub(super) fn arrange(width: i32, count: usize, active: usize, create: bool, dri
     let search = rc(right - search_width, sc(48), right, sc(80));
     let pill = rc(reload.right + sc(12), search.top, search.left - sc(8), search.bottom);
     let tool = |x, w| rc(x, sc(94), x + w, sc(130));
-    let side_w = if width >= sc(884) { sc(104) } else { sc(36) };
+    let side_w = if width >= sc(884) { sc(96) } else { sc(36) };
     let side = tool(right - side_w, side_w);
     let labeled = width >= sc(820);
-    let sort_w = if drives { 0 } else if labeled { sc(139) } else { sc(36) };
-    let view_w = if labeled { sc(134) } else { sc(36) };
+    let sort_w = if drives { 0 } else if labeled { sc(133) } else { sc(36) };
+    let view_w = if labeled { sc(126) } else { sc(36) };
     let new = if create {
-        tool(sc(10), (new_button_w() + sc(8)).min(sc(155)))
+        tool(sc(10), (new_button_w() - sc(5)).min(sc(155)))
     } else {
         RECT::default()
     };
-    let start = if create { new.right + sc(18) } else { sc(10) };
+    let start = if create { new.right + sc(14) } else { sc(10) };
     let limit = side.left - sort_w - view_w - sc(72);
     let room = limit - start;
     let step = (room / 6).clamp(sc(33), sc(48));
@@ -118,8 +118,8 @@ mod tests {
     fn win11_controls_keep_distinct_click_targets() {
         for dpi in [96, 120, 144, 192, 240] {
             set_dpi(dpi);
-            for width in [560, 679, 680, 903, 904, 1260, 1920] {
-                for (create, drives) in [(true, false), (false, true)] {
+            for width in [560, 679, 799, 800, 819, 820, 883, 884, 986, 1260, 1920] {
+                for (create, drives) in [(true, false), (false, false), (false, true)] {
                     let l = arrange(sc(width), 5, 1, create, drives);
                     assert!(l.pill.right - l.pill.left >= sc(140));
                     assert!(l.search.right - l.search.left >= sc(204));
